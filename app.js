@@ -418,7 +418,7 @@ function make() {
   return {
     rdate: f.rdate ? `${day(f.rdate)} ${f.rdate.slice(11, 16)}` : '', writer: f.writer, boss: f.boss, t0, calls: f.calls, title: [tw && tw[1], f.kind, S.ty ? '' : `[${(f.date || f.rdate || '').slice(0, 4)}-제${f.no || '○○'}호 / ${f.law || '법정 OR 비법정'}]`].filter(Boolean).join(' '),
     when: `${day(f.date)} ${t0}(신고) ~ ${done ? `${done}(${fin})` : ''}`,
-    first: [u || fa ? `선착대 ${u ? u.lb : fa.x.split(' 현장 도착')[0]} ${f.km1 ? f.km1 + 'km' : ''}${mi(fa)}` : '', ca || f.km2 ? `지휘팀 ${f.km2 ? f.km2 + 'km' : ''}${mi(ca)}` : ''].filter(Boolean).join(', '),
+    first: [u || fa ? `선착대${u ? ' ' + u.lb : fa.x.split(' 현장 도착')[0].replace(/^선착대\s*/, '').replace(/^(?=.)/, ' ')} ${f.km1 ? f.km1 + 'km' : ''}${mi(fa)}` : '', ca || f.km2 ? `지휘팀 ${f.km2 ? f.km2 + 'km' : ''}${mi(ca)}` : ''].filter(Boolean).map(x => x.trim()).join(', '),
     place: (f.road ? `충청남도 ${f.road}(${lot ? lot[1] : bare})` : bare ? `충청남도 ${bare}` : '') + (S.ty && f.spot && bare ? ' ' + f.spot : ''),
     target: f.target, bld: f.bld, own: f.own, occ: f.occ, cause: f.cause, sum: f.sum, hurt: f.hurt, loss: f.loss, ppl: `${P[0]}명${P[1] ? `(${P[1]})` : ''}`, veh: `${V[0]}대${V[1] ? `(${V[1]})` : ''}`,
     acts, ins: f.ins, press: f.press, fac: f.fac, wx: [f.sky, f.temp !== '' && f.temp != null ? f.temp + '℃' : '', f.hum ? f.hum + '%' : '', f.dir, f.wind !== '' && f.wind != null ? f.wind + '㎧' : '', '기상특보: ' + (f.alert || '')].filter(Boolean).join(' / ')

@@ -58,8 +58,8 @@ button.go{height:54px;font-size:17px;border-radius:12px;background:var(--act);bo
 #paper .mp{display:block;width:100%;height:auto}#paper .ph{display:grid;grid-template-columns:1fr 1fr;border:1px solid #333}
 #paper .ph div{aspect-ratio:24/15;display:grid;place-items:center;overflow:hidden}#paper .ph div:nth-child(even){border-left:1px solid #333}#paper img{width:100%;height:100%;object-fit:cover;display:block}
 .st{font-size:14px;color:var(--sub);margin:6px 0 0}.st.bad{color:var(--red);font-weight:700}
-.file{display:grid;place-items:center;height:54px;border-radius:12px;background:light-dark(#0f2747,#33447a);color:#fff;font-weight:700;cursor:pointer}.file input{position:absolute;opacity:0;width:1px;height:1px}.file:focus-within{outline:3px solid #5b8dff}
-details{background:var(--bg);border-radius:16px;padding:16px;margin-bottom:12px}summary{font-size:20px;font-weight:900;cursor:pointer}#stl>div{margin-top:12px}
+.file{display:grid;place-items:center;height:54px;border-radius:12px;background:light-dark(#0f2747,#33447a);color:#fff;font-weight:700;cursor:pointer}.file{position:relative}.file input{position:absolute;opacity:0;width:1px;height:1px}.file:focus-within{outline:3px solid #5b8dff}
+details{background:var(--bg);border-radius:16px;padding:16px;margin-bottom:12px}summary{font-size:20px;font-weight:900;cursor:pointer}
 .pre{white-space:pre-wrap}#paper .sm{word-break:keep-all;overflow-wrap:anywhere}#paper .ds{padding-left:38px;text-indent:-.72em}#paper .ds button{text-indent:0}
 @media(min-width:1000px){main{grid-template-columns:500px minmax(0,1fr)}nav{display:none}#in{border-right:1px solid var(--navy2)}body #in,body #out{display:block!important}}
 #gd{display:inline-flex;align-items:center;height:44px;margin:4px 0 10px 8px;padding:0 14px;border:1px solid rgba(255,255,255,.3);border-radius:12px;color:#fff;font-weight:700;text-decoration:none;vertical-align:top}#hqb{vertical-align:top;display:inline-flex;align-items:center;gap:10px;height:44px;margin:4px 0 10px;padding:0 14px;border:1px solid rgba(255,255,255,.3);border-radius:12px;background:rgba(255,255,255,.1);color:#fff;font:inherit;font-weight:700;cursor:pointer}#hqb span{font-size:14px;font-weight:500;color:#ffd23e}
@@ -103,7 +103,7 @@ details{background:var(--bg);border-radius:16px;padding:16px;margin-bottom:12px}
 <div class="chips" id="pl"></div>
 <label style="margin-top:14px">위치도를 직접 넣을 때만<input id="mf" type="file" accept="image/*" style="padding:8px"></label>
 <button class="go" id="save" type="button">한글 파일 받기</button><p class="st" id="sst" aria-live="polite"></p></div>
-<details><summary>소방서와 센터 위치</summary><p class="st">카카오에서 이름으로 찾은 주소입니다. 틀리면 주소를 고쳐 주세요. 한 번만 확인하면 됩니다.</p><div id="stl"></div></details>
+
 <details><summary>새로 쓰기</summary><p class="st">적은 내용은 이 휴대폰에만 임시로 저장됩니다. 보고서를 다 받았으면 지워 주세요.</p><button type="button" id="clr">모두 지우기</button></details>
 </section>
 <section id="out"><div id="pw"><div id="paper"></div></div></section>
@@ -114,4 +114,4 @@ details{background:var(--bg);border-radius:16px;padding:16px;margin-bottom:12px}
 <div class="edg" id="edb"><button type="button" data-e="in">지도 크게</button><button type="button" data-e="outz">지도 작게</button><button type="button" data-e="iin">확대 사진 크게</button><button type="button" data-e="iout">확대 사진 작게</button><button type="button" data-e="fin">불꽃 크게</button><button type="button" data-e="fout">불꽃 작게</button><button type="button" data-e="pin">불난 곳 옮기기</button><button type="button" data-e="rst">처음대로</button></div>
 <div class="edg" id="edp" hidden><button type="button" class="y" data-e="set">여기로 정하기</button><button type="button" data-e="no">취소</button></div></dialog>
 <nav><button type="button" data-go="in">입력</button><button type="button" data-go="out">보고서</button></nav>
-<script src="jszip.min.js"></script><script src="app.js?v=34"></script></body></html>
+<script src="jszip.min.js"></script><script src="app.js?v=35"></script></body></html>

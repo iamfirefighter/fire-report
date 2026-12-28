@@ -7,11 +7,11 @@ const TILE = 'https://mxm4qpy3brd0bl1f.cx7.lambda-web.ap-northeast-2.on.aws/';  
 const hq = (n, sg, reg, L) => ({ n: n + '소방서', sg, reg, tg: 1, st: L.map(([k, z, x, y]) => k === '소방정' ? { k, n: '소방정대', lb: '소방정대', p: [x, y] } : { k, n: `${k}119${z ? '지역대' : '안전센터'}`, lb: k + (z ? '지역대' : '센터'), p: [x, y] }) });
 const HQS = {
   geumsan: { n: '금산소방서', sg: '금산군', reg: 'L1030600', tg: 1, st: [
-    { k: '금산', n: '금산소방서', lb: '금산센터' },
-    { k: '추부', n: '추부119안전센터', lb: '추부센터' },
-    { k: '복진', n: '복진119안전센터', lb: '복진센터' },
-    { k: '제원', n: '제원119지역대', lb: '제원지역대', a: '충남 금산군 제원면 제원리 265-6' },
-    { k: '남이', n: '남이119지역대', lb: '남이지역대', a: '충남 금산군 남이면 하금리 384-7' }
+    { k: '금산', n: '금산소방서', lb: '금산센터', b: [127.480112, 36.099937] },
+    { k: '추부', n: '추부119안전센터', lb: '추부센터', b: [127.468253, 36.193959] },
+    { k: '복진', n: '복진119안전센터', lb: '복진센터', b: [127.368363, 36.143199] },
+    { k: '제원', n: '제원119지역대', lb: '제원지역대', b: [127.548935, 36.112618], a: '충남 금산군 제원면 제원리 265-6' },
+    { k: '남이', n: '남이119지역대', lb: '남이지역대', b: [127.437786, 36.05026], a: '충남 금산군 남이면 하금리 384-7' }
   ] },
   cheonandn: hq('천안동남', '천안시 동남구', 'L1030200', [['구성', 0, 127.164994, 36.799937], ['독립', 0, 127.230398, 36.781872], ['병천', 0, 127.300898, 36.764249], ['청당', 0, 127.156147, 36.785817], ['풍세', 0, 127.119765, 36.722543], ['성남', 1, 127.232435, 36.743522], ['북면', 1, 127.273263, 36.827469]]),
   cheonansb: hq('천안서북', '천안시 서북구', 'L1030200', [['차암', 0, 127.116122, 36.862579], ['성거', 0, 127.207872, 36.883291], ['서부', 0, 127.138785, 36.812270], ['두정', 0, 127.146280, 36.827842], ['성환', 0, 127.131170, 36.927661], ['쌍용', 0, 127.118316, 36.797597], ['입장', 0, 127.227266, 36.909037], ['직산', 0, 127.165678, 36.896530], ['불당', 0, 127.107730, 36.817826]]),
@@ -88,11 +88,10 @@ async function stations() {
       const L = (await place(q)).filter(p => p.address_name.includes(HQ.sg) && p.place_name.replace(HQ.n, s.k === MAIN ? HQ.n : '').includes(s.k) && /소방서|119|안전센터|지역대/.test(p.place_name));
       if (p = L.find(q => q.place_name.replace(/\s/g, '').endsWith(s.n)) || L[0]) break;
     }
-    if (p) stn[s.k] = { x: +p.x, y: +p.y, a: p.road_address_name || p.address_name, n: p.place_name };
+    if (p) stn[s.k] = { x: +p.x, y: +p.y, a: p.road_address_name || p.address_name, n: p.place_name }; else if (s.b) stn[s.k] = { x: s.b[0], y: s.b[1], a: s.n };   // 카카오에서 못 찾으면 적어 둔 자리
   }));
-  saveSt(); showSt();
+  saveSt();
 }
-const showSt = () => $('stl').innerHTML = ST.map(s => `<div><label>${s.n}<input data-st="${s.k}" value="${E(stn[s.k]?.a || '')}" class="${stn[s.k] ? '' : 'need'}" placeholder="못 찾음. 주소를 넣어 주세요"></label></div>`).join('');
 const regOf = a => Array.isArray(HQ.reg) ? HQ.reg[HQ.reg[2].test(a || '') ? 1 : 0] : HQ.reg;
 // 더 온 센터: 조치사항에 "추부대 현장 도착"처럼 선착대가 아닌 센터의 도착 줄이 있으면 더 온 것으로 봄
 const xk = a => { const m = /^(\S+?)(?:출동)?대 현장 도착\s*$/.exec(a.x); return m && m[1] !== S.f.unit && ST.some(s => s.k === m[1]) ? m[1] : ''; };
@@ -574,7 +573,6 @@ $('in').addEventListener('change', async e => {
   if (t.id === 'unit') { S.uMan = !!t.value; if (t.value) setUnit(t.value); form(); reUnit(); }
   if (t.id === 'dir' && S.e.at) delete S.e.at.w;   // 풍향이 바뀌면 바람 표시도 그쪽으로
   if (['km1', 'km2', 'wind', 'dir'].includes(t.id)) makeMap();
-  if (D.st) { try { await kakaoReady(); const g = await geo(t.value); if (g) { stn[D.st] = { x: +g.x, y: +g.y, a: g.address_name }; S.kp = ''; saveSt(); t.classList.remove('need'); if (S.pos) { await dists(); form(); makeMap(); } } else t.classList.add('need'); } catch (x) {} }
 });
 $('acts').addEventListener('focusout', e => { if (e.relatedTarget && $('acts').contains(e.relatedTarget)) return; setTimeout(() => { if ($('acts').contains(document.activeElement)) return; sortA(); acts(); draw(); reUnit(); }, 150); });
 // 숫자 네 개를 치면 다음 빈 시각 칸으로 넘어감
@@ -597,6 +595,6 @@ $('otx').onclick = () => $('otd').close(); $('otf').onsubmit = e => { e.preventD
     if (d?.a?.length === 1 && !tm(d.a[0].t)) delete d.a;   // 조치사항을 안 쓴 옛 내용은 새 기본 순서로
     for (const a of d?.a || []) a.x = a.x.replace(new RegExp(`^(${ST.map(s => s.k).join('|')})대(?= 현장 도착)`), '$1출동대');   // 앞 판에서 쓰던 이름
     if (d?.f) S = { ...fresh(), ...d, p: PP.map((_, i) => d.p?.[i] || 0), v: VV.map((_, i) => d.v?.[i] || 0) }; if (HQ.tg && S.f.unit === MAIN) merge(true); } catch (e) {}
-  form(); go('in'); showSt(); if (S.pos) { makeMap(); } stations().then(() => { if (S.pos && !mapB) makeMap(); }).catch(() => {});
+  form(); go('in'); if (S.pos) { makeMap(); } stations().then(() => { if (S.pos && !mapB) makeMap(); }).catch(() => {});
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

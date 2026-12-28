@@ -280,7 +280,7 @@ async function drawMap(live) {   // S.e: 손으로 고친 것 (at: 옮긴 자리
   if (f) { if (!f.t) keepOut.push([f.x - 13, f.y - 13, 26, 26]); card('f', f, u.lb, '선착대', S.f.km1); } card('s', s, HQ.n, f ? '지휘팀' : '', S.f.km2);
   for (const q of X2) card('x' + q.e.k, q, q.e.lb, '', S.km?.[q.e.k]?.toFixed(1));
   // 바람 표시는 불어오는 쪽에 놓음 (서풍은 서쪽, 북풍은 북쪽)
-  const wt = `${S.f.dir}풍`, wv = `${S.f.wind || '-'}m/s`, ww = 98 + wid(wt, 24) + wid(wv, 24, 500), WH = 60;
+  const wt = `${S.f.dir}풍`, wv = `${S.f.wind || '-'}`, vw = wid(wv, 25) + 6 + wid('m/s', 16), tw = Math.max(wid(wt, 26, 900), vw), ww = 126 + tw, WH = 88;
   const LX = 20, RX = MW - ww - 20, TY = 20, BY = MH - WH - 20, CX = (MW - ww) / 2, CY = (MH - WH) / 2, xs2 = [0, -150, 150, -300, 300].map(d => CX + d), ys2 = [0, -90, 90, -180, 180].map(d => CY + d);
   const WP = { 북: xs2.map(x => [x, TY]), 남: xs2.map(x => [x, BY]), 서: ys2.map(y => [LX, y]), 동: ys2.map(y => [RX, y]), 북서: [[LX, TY], [LX + 130, TY], [LX, TY + 90]], 남서: [[LX, BY], [LX + 130, BY], [LX, BY - 90]], 북동: [[RX - 105, TY], [RX, 124], [RX - 230, TY]], 남동: [[RX, BY - 22], [RX - 180, BY], [RX, BY - 100]] };
   const wd = S.f.dir && best('w', (WP[S.f.dir] || WP.서).map(p => [...p, ww, WH]));
@@ -293,9 +293,10 @@ async function drawMap(live) {   // S.e: 손으로 고친 것 (at: 옮긴 자리
   const nd = on => { for (const q of [...X2, ...(f ? [f] : []), s]) if (q.t && q.t[2] >= R * .9 === on) dot(q.t[0], q.t[1], 8.5, YL, '#fff', 3.5); };
   dot(a.x, a.y, R * 2, 'rgba(255,70,30,.18)'); dot(a.x, a.y, R * 1.5, 'rgba(255,70,30,.32)'); nd(false); sh(.6); dot(a.x, a.y, R, '#fff'); sh(0); flame(g, a.x, a.y - 1, .82 * FK); nd(true);
   if (S.f.dir) {
-    const [x, y] = wd; sh(.45); box(x, y, ww, WH, 30, NV); sh(0); dot(x + 32, y + 30, 21, YL);
-    g.save(); g.translate(x + 32, y + 30); g.rotate((DIR.indexOf(S.f.dir) * 45 + 90) * Math.PI / 180); g.strokeStyle = '#0d1a36'; g.lineWidth = 4.5; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(-11, 0); g.lineTo(11, 0); g.moveTo(3, -8); g.lineTo(11, 0); g.lineTo(3, 8); g.stroke(); g.restore();
-    text(wt, x + 66, y + 39, 24, '#fff'); text(wv, x + 76 + wid(wt, 24), y + 39, 24, '#d8e0f0', 500);
+    // 흰 바탕에 파란 동그라미. 화살촉만 바람이 부는 쪽으로 돌아감
+    const [x, y] = wd, BL2 = '#1668d8', tx = x + 94 + tw / 2; sh(.45); box(x, y, ww, WH, 44, '#fff'); sh(0); dot(x + 44, y + 44, 34, BL2);
+    g.save(); g.translate(x + 44, y + 44); g.rotate((DIR.indexOf(S.f.dir) * 45 + 90) * Math.PI / 180); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(21, 0); g.lineTo(-14, -17); g.lineTo(-6, 0); g.lineTo(-14, 17); g.closePath(); g.fill(); g.restore();
+    text(wt, tx, y + 39, 26, '#0d1a36', 900, 'center'); text(wv, tx - vw / 2, y + 70, 25, BL2); text('m/s', tx + vw / 2, y + 70, 16, BL2, 700, 'right');
   }
   { const x = MW - 60, y = 62; sh(.45); dot(x, y, 40, NV); sh(0); g.beginPath(); g.moveTo(x, y - 10); g.lineTo(x + 11, y + 24); g.lineTo(x, y + 16); g.lineTo(x - 11, y + 24); g.closePath(); g.fillStyle = YL; g.fill(); text('북', x, y - 15, 17, '#fff', 900, 'center'); }
   g.shadowColor = '#000'; g.shadowBlur = 5; text('위성영상: 브이월드', MW - 10, MH - 12, 17, '#fff', 500, 'right'); g.shadowBlur = 0;
@@ -479,12 +480,13 @@ async function hwpx() {
   let s = await rd('Contents/section0.xml'), row = await rd('Contents/row.txt'), hpf = await rd('Contents/content.hpf'); const items = [];
   const img = (n, b) => { items.push(`<opf:item id="image${n}" href="BinData/image${n}.jpg" media-type="image/jpg" isEmbeded="1"/>`); z.file(`BinData/image${n}.jpg`, b, { compression: 'STORE' }); return 'image' + n; };
   const rep = (k, L) => s = s.replace(new RegExp(`<hp:p [^>]*>(?:(?!<hp:p ).)*?\\{\\{${k}\\}\\}.*?</hp:p>`, 's'), p => L.map(t => p.replace(`{{${k}}}`, () => X(t))).join(''));
-  s = look(look(look(s, 'writer', 21), 'boss', 21), 'bld', 40);
-  // 40번 글자 모양을 새로 만듦: 선착대 줄(32번) 크기에 다른 줄과 같은 돋움 글꼴, 굵지 않게
-  const hd = await rd('Contents/header.xml'), c32 = /<hh:charPr id="32"[\s\S]*?<\/hh:charPr>/.exec(hd)[0];
+  s = look(look(s, 'writer', 21), 'boss', 21);
+  const hd = await rd('Contents/header.xml');
   // 사고개요(41번 문단 모양): 양쪽 맞춤이면 "-" 뒤 빈칸이 줄마다 다르게 늘어나 첫 글자가 어긋나므로 왼쪽 맞춤, 내어쓰기는 "   - "의 실제 폭(30pt)
   const flat = t => t.replace(/<hh:paraPr id="41"[\s\S]*?<\/hh:paraPr>/, q => q.replace('horizontal="JUSTIFY"', 'horizontal="LEFT"').replace('value="-3107"', 'value="-3000"').replace('value="-6214"', 'value="-6000"'));
-  z.file('Contents/header.xml', flat(hd).replace('<hh:charProperties itemCnt="40">', '<hh:charProperties itemCnt="41">').replace('</hh:charProperties>', c32.replace('id="32"', 'id="40"').replace(/<hh:fontRef [^>]*>/, q => q.replace(/="\d+"/g, '="1"')).replace(/<hh:spacing [^>]*>/, q => q.replace(/="-?\d+"/g, '="-12"')) + '</hh:charProperties>'));
+  z.file('Contents/header.xml', flat(hd));
+  // ※ 두 줄(선착대, 건물구조)을 같은 글꼴(32번, HY그래픽)과 같은 자리(빈칸 4개)로
+  s = s.replace(/<hp:run charPrIDRef="\d+"><hp:t> +<\/hp:t><\/hp:run><hp:run charPrIDRef="\d+"><hp:t>(※ (?:\{\{first|건물구조))/g, '<hp:run charPrIDRef="30"><hp:t>    </hp:t></hp:run><hp:run charPrIDRef="32"><hp:t>$1');
   s = s.replaceAll('금산소방서', HQ.n);
   rep('first', [m.first]);
   rep('act', m.acts.length ? m.acts.map(t => t.replace('초진     (', '초진    \uf06d (')) : ['']); // 사고개요: "- "로 시작하는 줄은 원래 서식의 내어쓰기(41번 문단 모양)로 둘째 줄부터 글자에 맞추고, 줄은 단어 단위로 바뀜 (서식의 BREAK_WORD가 한글에서는 어절 단위)

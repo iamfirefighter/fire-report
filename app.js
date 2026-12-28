@@ -35,7 +35,7 @@ const HK = HQS[hqId] ? hqId : 'geumsan', HQ = HQS[HK], ST = HQ.st, SI = HQ.sg.sp
 let MAIN = ST[0].k; try { const k = localStorage.getItem(KEY('report_main')); if (ST.some(s => s.k === k)) MAIN = k; } catch (e) {}   // 직할 센터
 const $ = i => document.getElementById(i), E = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const NEED = { no: '보고서 번호', law: '법정/비법정', date: '신고 날짜', t0: '신고 시각', calls: '신고 건수', kind: '사고 종류', addr: '주소', target: '대상', bld: '건물구조', own: '소유자', occ: '점유자', cause: '원인', sum: '사고개요', hurt: '인명피해', loss: '재산피해', sky: '날씨', temp: '기온', hum: '습도', wind: '풍속', dir: '풍향', alert: '기상특보', ins: '화재보험', press: '언론보도', fac: '소방시설', writer: '작성자', boss: '보고책임자' };
-const F = [...Object.keys(NEED), 'road', 'km1', 'km2', 'unit', 'rdate'];
+const F = [...Object.keys(NEED), 'road', 'km1', 'km2', 'unit', 'rdate', 'spot', 'to'];
 const PP = ['소방', '의소대', '경찰', '한전', '산림재난대응단', '기타'], VV = ['지휘/조사', '펌프', '탱크', '사다리', '굴절', '구조', '구급', '경찰', '한전', '산불진화차'];
 const p2 = n => String(n).padStart(2, '0');
 const local = d => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
@@ -50,7 +50,15 @@ const TPL = [
   ['지휘팀 도착', HQ.n.slice(0, -3) + '지휘 현장 도착 / 지휘권 선언 및 현장안전점검관 재지정', /지휘 현장 도착/],
   ['비철', '잔화 정리 및 화재조사 후 비철', /비철/]
 ];
-const fresh = () => ({ f: { date: local(new Date()), rdate: local(new Date()) + 'T' + p2(new Date().getHours()) + ':' + p2(new Date().getMinutes()), unit: '' }, p: PP.map(() => 0), v: VV.map(() => 0), a: TPL.map(q => ({ t: '', x: q[1] })), e: {}, pos: null });
+// 구조, 구급일 때 바뀌는 것 (S.ty: '' 화재, 'r' 구조, 'e' 구급)
+const TPF = TPL.slice(), GO = ['병원이송완료', '병원이송완료', /병원\s*이송/], TPN = {
+  r: { 4: ['구조완료', '구조대상자 구조완료', /구조\s*완료/], 5: GO, 7: ['귀소', '귀소 완료', /귀소/] },
+  e: { 4: ['환자 접촉', '환자 접촉(의식·호흡·맥박 확인)', /환자 접촉/], 5: GO, 7: ['상황종료', '상황종료', /상황\s*종료/] }
+}, tpl = k => TPN[k] || TPF;
+const KINDS = { '': ['창고화재', '주택화재', '공장화재', '차량화재', '비닐하우스화재', '산불', '기타화재'], r: ['교통사고', '산악사고', '수난사고', '승강기사고', '추락사고', '끼임사고', '기타 구조'], e: ['교통사고', '심정지', '추락사고', '낙상사고', '다수사상자 발생', '기타 구급'] };
+const NONE = ['no', 'law', 'target', 'bld', 'own', 'occ', 'cause', 'loss', 'ins', 'fac'], TYN = { '': '화재', r: '구조', e: '구급' };
+const NP = () => Array(8).fill('');   // 한 사람. 0 성명, 1 성별/나이, 2 거주지, 3 상태, 4 비고, 5 부상정도, 6 이송병원, 7 이송구급대
+const fresh = () => ({ f: { date: local(new Date()), rdate: local(new Date()) + 'T' + p2(new Date().getHours()) + ':' + p2(new Date().getMinutes()), unit: '' }, p: PP.map(() => 0), v: VV.map(() => 0), a: TPF.map(q => ({ t: '', x: q[1] })), vic: [NP()], e: {}, pos: null });
 let S = fresh(), pics = [], mapB = null, mapOwn = false;
 const tm = s => { const m = String(s ?? '').trim().match(/^(\d{1,2}):?(\d{2})$/); return m && +m[1] < 24 && +m[2] < 60 ? p2(+m[1]) + ':' + m[2] : ''; };
 const mins = t => t ? +t.slice(0, 2) * 60 + +t.slice(3) : NaN;
@@ -129,7 +137,7 @@ async function lookup(pk) {
   const r = await Promise.allSettled([dists(), weather(), building(J)]); if (id !== seq) return;
   if (r[0].status === 'rejected') note.push('도로거리를 받지 못했습니다. 거리를 직접 넣어 주세요');
   if (!S.uMan && byKm().length) { const x = ST.filter(s => !S.km[s.k]).map(s => s.k + '대'), n = byKm()[0]; note.push(`가장 가까운 곳: ${n.k}대 ${S.km[n.k].toFixed(1)}km${x.length ? `. ${x.join(', ')}는 거리를 못 구해 빼고 골랐습니다` : ''}`); }
-  if (r[2].status === 'rejected') note.push('건축물대장을 받지 못했습니다'); else if (!buildings.length) note.push('건축물대장에 없는 곳입니다(미등재 건물일 수 있음)');
+  if (r[2].status === 'rejected') note.push('건축물대장을 받지 못했습니다'); else if (!buildings.length && !S.ty) note.push('건축물대장에 없는 곳입니다(미등재 건물일 수 있음)');
   if (S.bOld) note.push('주소가 바뀌었습니다. 직접 쓴 대상과 건물구조를 확인해 주세요');
   form(); await makeMap(); if (id !== seq) return;
   if (!mapB) note.push('위성사진을 받지 못했습니다. 위치도를 직접 넣어 주세요');
@@ -174,8 +182,9 @@ function floorText(F) {
   return (F || []).length < 2 ? '' : `(${G.map(g => g.s === g.z ? `${nm(g.s)} ${g.a}㎡` : g.z - g.s === 1 ? `${nm(g.s)} ${g.a}㎡, ${nm(g.z)} ${g.a}㎡` : g.s < 0 ? `지하${-g.s}~${-g.z}층 각 ${g.a}㎡` : `${g.s}~${g.z}층 각 ${g.a}㎡`).join(', ')})`;
 }
 async function building(J) {
+  if (S.ty) { buildings = []; $('bpw').hidden = true; return; }   // 구조, 구급 보고서에는 건물 칸이 없음
   if (S.f.bld && S.f.bld === S.bAuto && S.bLot !== S.f.addr) S.f.bld = '';   // 옛 주소의 대장에서 넣은 값은 지움
-  const same = S.f.bld && S.f.bld === S.bAuto, was = S.bAuto; if (S.bLot !== S.f.addr) S.use = ''; S.bAuto = ''; S.bOld = !!(S.f.bld && S.bLot && S.bLot !== S.f.addr); S.bLot = S.f.addr;
+  const same = S.f.bld && S.f.bld === S.bAuto, was = S.bAuto; if (S.bLot !== S.f.addr) S.use = ''; S.bAuto = ''; S.bOld = !!(S.f.bld && S.bLot && S.bLot !== S.f.addr && S.f.bld !== '해당 없음'); S.bLot = S.f.addr;
   buildings = []; $('bpw').hidden = true; if (!J?.b_code || !J.main_address_no) return;
   const d = await get(`${API}/building?sigunguCd=${J.b_code.slice(0, 5)}&bjdongCd=${J.b_code.slice(5)}&bun=${J.main_address_no}&ji=${J.sub_address_no || 0}&platGbCd=${J.mountain_yn === 'Y' ? 1 : 0}`);
   buildings = d.items.map(b => ({ u: String(b.mainPurpsCdNm || ''), l: [b.bldNm, b.dongNm, b.mainPurpsCdNm, b.totArea + '㎡'].map(x => String(x ?? '').trim()).filter(Boolean).join(' / '), t: `${String(b.strctCdNm || '').trim() || '구조 미상'} 1동, 지상${b.grndFlrCnt || 1}층${+b.ugrndFlrCnt ? `/지하${b.ugrndFlrCnt}층` : ''}, 연면적 ${b.totArea}㎡${floorText(b.flr)}` }));
@@ -188,7 +197,7 @@ async function building(J) {
 const MW = 1446; let MH = 692, mapT = 0, mapP = null;   // MH: 보고서에 남은 자리에 맞춘 그림 높이
 // 2쪽이 넘치지 않게, 늘어난 줄만큼 빈 줄을 빼고 위치도 칸 높이를 줄임
 function lay(m) {
-  const ln = t => Math.ceil([...t].reduce((n, c) => n + (c.charCodeAt(0) > 255 ? 1 : .5), 0) / 38), L = [`  가. 인원: ${m.ppl}`, `  나. 장비: ${m.veh}`, ...m.acts.map(t => '    ' + t), `    화재보험: ${m.ins} / 언론보도: ${m.press}`, `    소방시설설치 및 작동유무: ${m.fac}`, `    기상: ${m.wx}`];
+  const ln = t => Math.ceil([...t].reduce((n, c) => n + (c.charCodeAt(0) > 255 ? 1 : .5), 0) / 38), L = [`  가. 인원: ${m.ppl}`, `  나. 장비: ${m.veh}`, ...m.acts.map(t => '    ' + t), `    ${S.ty ? '' : `화재보험: ${m.ins} / `}언론보도: ${m.press}`, ...(S.ty ? [] : [`    소방시설설치 및 작동유무: ${m.fac}`]), `    기상: ${m.wx}`];
   const over = Math.max(0, L.reduce((n, t) => n + ln(t), 0) - 12), h = Math.max(12000, 23047 - Math.max(0, over - 1) * 1860); return { over, h, px: Math.round(692 * h / 23047) };
 }
 const refit = () => { clearTimeout(mapT); mapT = 0; return makeMap(); };
@@ -207,6 +216,22 @@ async function tiles(g, cx, cy, z, k, X, Y, W, H, names) {   // cx,cy: 가운데
 }
 const FIRE = [['M376 126c6 20 34 32 34 60a35 35 0 0 1-70 2c-1-16 8-25 11-37 8 5 10 11 11 18 11-11 16-25 14-43Z', '#f0160c'], ['M377 158c4 12 21 20 21 38a23 23 0 0 1-46 0c0-12 7-16 9-24 6 3 8 7 9 11 6-6 8-14 7-25Z', '#ff8a00'], ['M376 182c4 9 12 13 12 22a13 13 0 0 1-26 0c0-9 10-12 14-22Z', '#ffe45c']];
 const flame = (g, x, y, k) => { g.save(); g.translate(x, y); g.scale(.62 * k, .62 * k); g.translate(-375, -178); g.lineJoin = 'round'; FIRE.forEach(([q, col], i) => { const h = new Path2D(q); if (!i) { g.strokeStyle = '#fff'; g.lineWidth = 9; g.stroke(h); } g.fillStyle = col; g.fill(h); }); g.restore(); };   // 불꽃 표시
+// 구조(둥근 RESCUE 패치)와 구급(생명의 별) 표시. r: 흰 동그라미 반지름
+const TC = { '': '255,70,30', r: '23,102,214', e: '18,146,74' }, HEL = ['M20 58c0-24 12-38 30-38s30 14 30 38z', 'M12 58c22-8 54-8 76 0 3 8-3 11-8 9-18-7-42-7-60 0-5 2-11-1-8-9z', 'M50 27l11 5v9c0 7-5 11-11 14-6-3-11-7-11-14v-9z', 'M26 70c2 10 9 16 24 16s22-6 24-16'];
+function badge(g, x, y, r) {
+  const c = `rgb(${TC[S.ty]})`, ci = (q, col) => { g.beginPath(); g.arc(50, 50, q, 0, 7); g.fillStyle = col; g.fill(); }, st = (d, col, w) => { g.strokeStyle = col; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.stroke(new Path2D(d)); };
+  g.save(); g.translate(x, y); g.beginPath(); g.arc(0, 0, r, 0, 7); g.fillStyle = '#fff'; g.fill();
+  if (S.ty === 'r') {
+    g.scale(r / 56, r / 56); g.translate(-50, -50); ci(52, c); ci(27, '#fff'); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const arc = (t, z, R, a0, da, up) => { g.font = `900 ${z}px Arial,"Noto Sans KR",sans-serif`; [...t].forEach((h, i) => { const a = a0 + (i - (t.length - 1) / 2) * da; g.save(); g.translate(50 + Math.cos(a) * R, 50 + Math.sin(a) * R); g.rotate(a + (up ? 1 : -1) * Math.PI / 2); g.fillText(h, 0, 0); g.restore(); }); };
+    arc('RESCUE', 20, 39.5, -Math.PI / 2, .41, true); arc('119', 16, 39.5, Math.PI / 2, -.25, false);
+    g.translate(50, 50); g.scale(.5, .5); g.translate(-50, -53); HEL.slice(0, 3).forEach((d, i) => { g.fillStyle = i > 1 ? '#fff' : c; g.fill(new Path2D(d)); }); st(HEL[3], c, 5);
+  } else {
+    g.scale(r / 62, r / 62); g.translate(-50, -50); g.fillStyle = c; for (const a of [0, 60, 120]) { g.save(); g.translate(50, 50); g.rotate(a * Math.PI / 180); g.fillRect(-11.5, -45, 23, 90); g.restore(); }
+    st('M50 19v63', '#fff', 4.5); st('M43 27c4-5 17-4 17 4 0 9-20 7-20 16 0 8 18 7 18 15 0 7-14 6-14 12 0 3 3 5 6 6', '#fff', 4.2); for (const [a, b, q] of [[50, 17, 4], [42, 28, 3.6]]) { g.beginPath(); g.arc(a, b, q, 0, 7); g.fillStyle = '#fff'; g.fill(); }
+  }
+  g.restore();
+}
 let mseq = 0, HIT = {}, LC = {};   // HIT: 끌 수 있는 것들의 자리, LC: 받아 둔 위성사진 (끄는 동안 다시 받지 않게)
 async function layer(nm, key, w, h, paint) {
   if (LC[nm]?.key === key) return LC[nm];
@@ -216,7 +241,7 @@ async function layer(nm, key, w, h, paint) {
 let fr; const fonts = () => fr || (fr = Promise.race([Promise.all([500, 700, 900].map(w => document.fonts.load(w + ' 24px "Noto Sans KR"', HQ.n + ST.map(s => s.lb).join('') + '센터지역대 선착대지휘팀도로거리 동서남북풍 현장확대 위성영상브이월드 0123456789.km/s'))), new Promise(r => setTimeout(r, 2500))]).catch(() => {}));   // 글꼴을 받은 뒤에 그림
 function makeMap(live) { return mapP = drawMap(live); }   // mapP: 맨 나중에 그리는 그림. 저장할 때 끝날 때까지 기다림
 async function drawMap(live) {   // S.e: 손으로 고친 것 (at: 옮긴 자리, zm: 지도 배율, pan: 지도 옮김, iz: 확대 사진 배율)
-  const FK = 1 + (S.e.fs || 0);   // 불꽃 크기
+  const FK = (1 + (S.e.fs || 0)) * (S.ty === 'r' ? 1.5 : S.ty ? 1.25 : 1), TK = TC[S.ty || ''];   // 불꽃 크기
   if (mapOwn) return; const id = ++mseq; if (!S.pos || !stn[MAIN]) { mapB = null; draw(); return; }
   const ed = S.e || (S.e = {}), at = ed.at || {}, hit = {}, u = unit(), fp = u && u.k !== MAIN && stn[u.k], XS = extras().filter(s => s.k !== MAIN && stn[s.k]), P = [S.pos, stn[MAIN], ...(fp ? [fp] : []), ...XS.map(s => stn[s.k])];
   const xs = P.map(p => gx(p.x, 0)), ys = P.map(p => gy(p.y, 0)), sx = Math.max(...xs) - Math.min(...xs), sy = Math.max(...ys) - Math.min(...ys);
@@ -289,10 +314,10 @@ async function drawMap(live) {   // S.e: 손으로 고친 것 (at: 옮긴 자리
   const IH = Math.min(260, Math.round(MH * .46)), IW = Math.round(IH * 350 / 260), ins = best('ins', [[MW - IW - 130, 20], [(MW - IW) / 2, 20], [20, 20], [MW - IW - 20, MH - IH - 40], [20, MH - IH - 20], [MW - IW - 20, 124]].map(p => [...p, IW, IH]));
   const izf = 18.68 + (ed.iz || 0), iz = Math.min(19, Math.ceil(izf)), near2 = await layer('ins', [S.pos.x, S.pos.y, izf, IH].join(), IW, IH, q => tiles(q, gx(S.pos.x, iz), gy(S.pos.y, iz), iz, 2 ** (izf - iz), 0, 0, IW, IH, false)); if (id !== mseq) return;
   sh(.6); box(ins[0], ins[1], IW, IH, 18, '#fff'); sh(0); g.save(); g.beginPath(); g.roundRect(ins[0] + 4, ins[1] + 4, IW - 8, IH - 8, 14); g.clip(); g.drawImage(near2.c, ins[0], ins[1]); g.restore();
-  flame(g, ins[0] + IW / 2, ins[1] + IH / 2, FK); box(ins[0] + 14, ins[1] + 14, wid('현장 확대', 18) + 24, 32, 16, NV); text('현장 확대', ins[0] + 26, ins[1] + 37, 18, '#fff');
+  if (S.ty) badge(g, ins[0] + IW / 2, ins[1] + IH / 2, 28 * FK); else flame(g, ins[0] + IW / 2, ins[1] + IH / 2, FK); box(ins[0] + 14, ins[1] + 14, wid('현장 확대', 18) + 24, 32, 16, NV); text('현장 확대', ins[0] + 26, ins[1] + 37, 18, '#fff');
   // 불난 곳. 가까운 센터의 점은 불꽃을 가리지 않을 만큼 떨어졌으면 위에, 아니면 불꽃 밑에
   const nd = on => { for (const q of [...X2, ...(f ? [f] : []), s]) if (q.t && q.t[2] >= R * .9 === on) dot(q.t[0], q.t[1], 8.5, YL, '#fff', 3.5); };
-  dot(a.x, a.y, R * 2, 'rgba(255,70,30,.18)'); dot(a.x, a.y, R * 1.5, 'rgba(255,70,30,.32)'); nd(false); sh(.6); dot(a.x, a.y, R, '#fff'); sh(0); flame(g, a.x, a.y - 1, .82 * FK); nd(true);
+  dot(a.x, a.y, R * 2, `rgba(${TK},${S.ty ? .28 : .18})`); dot(a.x, a.y, R * 1.5, `rgba(${TK},${S.ty ? .45 : .32})`); nd(false); sh(.6); dot(a.x, a.y, R, '#fff'); sh(0); if (S.ty) badge(g, a.x, a.y, R); else flame(g, a.x, a.y - 1, .82 * FK); nd(true);
   if (S.f.dir) {
     // 흰 바탕에 파란 동그라미. 화살촉만 바람이 부는 쪽으로 돌아감
     const [x, y] = wd, BL2 = '#1668d8', tx = x + 94 + tw / 2; sh(.45); box(x, y, ww, WH, 44, '#fff'); sh(0); dot(x + 44, y + 44, 34, BL2);
@@ -312,7 +337,7 @@ const NM = { s: '소방서 이름표', f: '센터 이름표', ins: '확대 사�
 const edSay = t => { $('edh').textContent = t; }, edTip = () => edSay('이름표, 바람, 확대 사진을 끌어서 옮기세요. 빈 곳을 끌면 지도가 움직입니다');
 const edMode = () => { $('edb').hidden = !!PIN; $('edp').hidden = !PIN; EC.height = PIN && innerHeight > innerWidth ? 1500 : MH; };
 const freeMap = () => { const a = S.e.at || {}; S.e.at = { ...(a.ins && { ins: a.ins }), ...(a.w && { w: a.w }) }; };   // 지도가 바뀌면 이름과 거리는 다시 자동 자리로
-function edOpen() { EC = $('edc'); EC.width = MW; EC.height = MH; PIN = null; edMode(); edTip(); $('ed').showModal(); makeMap(); }
+function edOpen() { const w = S.ty ? ['표시', '사고 난 곳'] : ['불꽃', '불난 곳']; $('ed').querySelector('[data-e=fin]').textContent = w[0] + ' 크게'; $('ed').querySelector('[data-e=fout]').textContent = w[0] + ' 작게'; $('ed').querySelector('[data-e=pin]').textContent = w[1] + ' 옮기기'; EC = $('edc'); EC.width = MW; EC.height = MH; PIN = null; edMode(); edTip(); $('ed').showModal(); makeMap(); }
 $('ed').addEventListener('close', () => { EC = PIN = DG = null; makeMap(); });
 async function drawPin() {   // 불난 곳 둘레를 크게 보여 줌
   const P = PIN, z = 19, PH = EC.height, X = gx(P.cx, z), Y = gy(P.cy, z), o = await layer('pin', [X, Y, PH].join(), MW, PH, q => tiles(q, X, Y, z, 1, 0, 0, MW, PH, true)); if (P !== PIN || !EC || P.cx !== PIN.cx) return;
@@ -347,7 +372,7 @@ $('ed').addEventListener('click', async e => {
   if (k === 'in' || k === 'outz') { st('zm', k === 'in' ? .25 : -.25, -2, 3); freeMap(); }
   if (k === 'iin' || k === 'iout') st('iz', k === 'iin' ? .5 : -.5, -3, 1);
   if (k === 'fin' || k === 'fout') st('fs', k === 'fin' ? .25 : -.25, -.5, 1);
-  if (k === 'pin') { PIN = { cx: S.pos.x, cy: S.pos.y, x: S.pos.x, y: S.pos.y }; edMode(); edSay('불난 건물을 누르세요. 끌면 지도가 움직입니다'); return drawPin(); }
+  if (k === 'pin') { PIN = { cx: S.pos.x, cy: S.pos.y, x: S.pos.x, y: S.pos.y }; edMode(); edSay((S.ty ? '사고 난 곳을' : '불난 건물을') + ' 누르세요. 끌면 지도가 움직입니다'); return drawPin(); }
   if (k === 'no') { PIN = null; edMode(); edTip(); }
   if (k === 'set') {
     if (!S.e.p0) S.e.p0 = S.pos; S.pos = { x: PIN.x, y: PIN.y }; PIN = null; freeMap(); edMode(); edSay('도로거리를 다시 구하는 중입니다'); makeMap();
@@ -366,16 +391,16 @@ const showPics = () => $('pl').innerHTML = pics.map((p, i) => `<button type="but
 // ---------- 보고서 글 ----------
 const day = s => { if (!s) return ''; const d = new Date(s.slice(0, 10) + 'T00:00'); return `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}.(${'일월화수목금토'[d.getDay()]})`; };
 function make() {
-  const f = S.f, t0 = tm(f.t0), done = tm((S.a.find(a => a.x === '완진') || {}).t), cnt = (L, a) => { const n = a.reduce((x, y) => x + y, 0); return [n, L.map((k, i) => a[i] ? `${k.replace('/', '·')} ${a[i]}` : '').filter(Boolean).join(', ')]; };
+  const f = S.f, t0 = tm(f.t0), [fin, done] = { r: [4], e: [7, 5] }[S.ty]?.map(i => [tpl(S.ty)[i][0], tm((S.a.find(a => tpl(S.ty)[i][2].test(a.x)) || {}).t)]).find(q => q[1]) || ['완진', S.ty ? '' : tm((S.a.find(a => a.x === '완진') || {}).t)], cnt = (L, a) => { const n = a.reduce((x, y) => x + y, 0); return [n, L.map((k, i) => a[i] ? `${k.replace('/', '·')} ${a[i]}` : '').filter(Boolean).join(', ')]; };
   const u = unit(), ca = cmdArr(), fa = firstArr() || (S.mg ? ca : null), mi = a => { const s = a ? since(a.t) : NaN; return isNaN(s) ? '' : `(${s}분)`; }, bare = (f.addr || '');
   const lot = bare.match(/(\S+리\s*(?:산\s*)?\d+(?:-\d+)?)$/), P = cnt(PP, S.p), V = cnt(VV, S.v), acts = [];
   for (const a of S.a) { const s = `(${tm(a.t) || '  :  '}) ${a.x}`; if (a.x === '완진' && acts.length && / 초진$/.test(acts[acts.length - 1])) acts[acts.length - 1] += '     ' + s; else acts.push(s); }
   const tw = bare.match(/^(.*?[읍면동](?:\s\S+리)?)(?=\s|$)/);
   return {
-    rdate: f.rdate ? `${day(f.rdate)} ${f.rdate.slice(11, 16)}` : '', writer: f.writer, boss: f.boss, t0, calls: f.calls, title: [tw && tw[1], f.kind, `[${(f.date || f.rdate || '').slice(0, 4)}-제${f.no || '○○'}호 / ${f.law || '법정 OR 비법정'}]`].filter(Boolean).join(' '),
-    when: `${day(f.date)} ${t0}(신고) ~ ${done ? done + '(완진)' : ''}`,
+    rdate: f.rdate ? `${day(f.rdate)} ${f.rdate.slice(11, 16)}` : '', writer: f.writer, boss: f.boss, t0, calls: f.calls, title: [tw && tw[1], f.kind, S.ty ? '' : `[${(f.date || f.rdate || '').slice(0, 4)}-제${f.no || '○○'}호 / ${f.law || '법정 OR 비법정'}]`].filter(Boolean).join(' '),
+    when: `${day(f.date)} ${t0}(신고) ~ ${done ? `${done}(${fin})` : ''}`,
     first: [u || fa ? `선착대 ${u ? u.lb : fa.x.split(' 현장 도착')[0]} ${f.km1 ? f.km1 + 'km' : ''}${mi(fa)}` : '', ca || f.km2 ? `지휘팀 ${f.km2 ? f.km2 + 'km' : ''}${mi(ca)}` : ''].filter(Boolean).join(', '),
-    place: f.road ? `충청남도 ${f.road}(${lot ? lot[1] : bare})` : bare ? `충청남도 ${bare}` : '',
+    place: (f.road ? `충청남도 ${f.road}(${lot ? lot[1] : bare})` : bare ? `충청남도 ${bare}` : '') + (S.ty && f.spot && bare ? ' ' + f.spot : ''),
     target: f.target, bld: f.bld, own: f.own, occ: f.occ, cause: f.cause, sum: f.sum, hurt: f.hurt, loss: f.loss, ppl: `${P[0]}명${P[1] ? `(${P[1]})` : ''}`, veh: `${V[0]}대${V[1] ? `(${V[1]})` : ''}`,
     acts, ins: f.ins, press: f.press, fac: f.fac, wx: [f.sky, f.temp !== '' && f.temp != null ? f.temp + '℃' : '', f.hum ? f.hum + '%' : '', f.dir, f.wind !== '' && f.wind != null ? f.wind + '㎧' : '', '기상특보: ' + (f.alert || '')].filter(Boolean).join(' / ')
   };
@@ -384,15 +409,38 @@ function make() {
 const BL = /○+|남\/여|듣고\/보고/g;
 const BODY = `- 최초 신고자 ○○○(남/여, ○○년생)은 ○○에서 ○○ 중 ○○을 듣고/보고 밖으로 나와 확인한바, ○○에서 불꽃과 연기를 목격하여 119에 신고하였으며, 소화기 ○개를 사용하여 초기 진화를 시도하였다고 진술함.
 - 선착대(○○출동대) 현장 도착 당시 ○○에서 화재가 발생한 상황으로 건물 내 인명피해 여부를 확인하고 주수 및 연소 확대 방지 활동을 실시함.`;
+const BODN = { r: `- 신고자 ○○○은 ○○에서 ○○ 중 ○○ 상황을 발견하여 119에 신고함.
+- 선착대(○○출동대) 현장 도착 당시 구조대상자 ○명이 ○○ 상태인 것을 확인하고 안전조치 후 구조함.`, e: `- 신고자 ○○○은 ○○에서 ○○ 중 ○○ 상황을 발견하여 119에 신고함.
+- 선착대(○○출동대) 현장 도착 당시 환자 ○명이 ○○ 상태인 것을 확인하고 응급처치 후 ○○병원으로 이송함.` };
+const body = k => BODN[k] || BODY, unn = t => t.replace(/선착대\([^)]*\)/, '선착대()');
+// 화재, 구조, 구급 바꾸기. 손으로 고친 줄과 글은 그대로 두고, 기본으로 들어 있던 것만 바꿈
+// 인적사항 칸 [자리, 이름, 보기]
+const VCS = { r: [[0, '성명', '김○○'], [1, '성별/나이', '남/45세'], [2, '거주지', '금산읍'], [3, '상태', '양호'], [4, '비고', '가족 인계']], e: [[0, '성명', '김○○'], [1, '성별/나이', '여/72세'], [5, '부상정도', '의식 있음'], [6, '이송병원', '○○병원'], [7, '이송구급대', '추부구급대'], [4, '비고', '']] }, VC = () => VCS[S.ty] || VCS.r, vicR = () => S.vic.map(r => VC().map(q => r[q[0]] || '')), vicT = () => (S.ty === 'e' ? '환자' : '구조대상자') + ' 인적사항';
+const showVic = () => $('vic').innerHTML = S.vic.map((r, i) => `<div class="vp"><b>${i + 1}</b><div class="g">${VC().map(([j, n, h]) => `<label>${n}<input data-vc="${i},${j}" value="${E(r[j])}" class="${j || r[0] ? '' : 'need'}" placeholder="${h}" autocomplete="off"></label>`).join('')}${S.vic.length > 1 ? `<button type="button" data-vd="${i}" aria-label="${i + 1}번 지우기">✕ 지우기</button>` : ''}</div></div>`).join('');
+const tyUI = () => { for (const i of [4, 5, 7]) TPL[i] = tpl(S.ty)[i]; $('kindS').innerHTML = '<option value="">고르기' + KINDS[S.ty || ''].map(k => `<option>${k}`).join('') + '<option value="*">직접 쓰기'; $('kind').placeholder = S.ty ? '예: 고립사고' : '예: 축사화재'; document.body.dataset.ty = S.ty || ''; $('h2t').textContent = S.ty ? '사고개요' : '대상과 피해'; $('vch').textContent = vicT(); showVic(); for (const b of $('tys').children) b.setAttribute('aria-pressed', b.dataset.ty === (S.ty || '')); };
+function setTy(k) {
+  const o = S.ty || ''; if (k === o) return; const free = (a, t) => a.x === t && !tm(a.t);
+  if (KINDS[o].includes(S.f.kind) && !S.own?.kind) S.f.kind = '';
+  if (unn(S.f.sum || '') === unn(body(o))) { S.f.sum = ''; delete S.sl; }
+  S.ty = k; forest();
+  const T = tpl(o), N = tpl(k), D = { '': [4, 5], r: [4], e: [4, 5] }, at = S.a.findIndex(a => free(a, T[4][1]) || free(a, T[5][1]));
+  if (at >= 0) { S.a = S.a.filter(a => !free(a, T[4][1]) && !free(a, T[5][1])); S.a.splice(at, 0, ...D[k].filter(i => !S.a.some(a => N[i][2].test(a.x))).map(i => ({ t: '', x: N[i][1] }))); }
+  const z = S.a.find(a => free(a, T[7][1])); if (z) z.x = N[7][1];
+  if (!o || !k) {   // 화재와 구조/구급 사이
+    if (k) S.a = S.a.filter(a => tm(a.t) || !/남·여 의소대 크로샷 발송$/.test(a.x));
+    else { const j = S.a.findIndex(a => TPF[1][2].test(a.x)); if (j >= 0 && !S.a.some(a => TPF[2][2].test(a.x))) S.a.splice(j + 1, 0, { t: '', x: `${town()} ${TPF[2][1]}`.trim() }); }
+  }
+  tyUI(); form(); if (S.pos) makeMap();
+}
 // 선착대 이름만 따라 바뀌고, 손으로 고친 말은 그대로 둠
 function syncSum() {
   const u = unit(); let t = S.f.sum || '';
   if (typeof S.sl === 'string') { t = t.replace(S.sl + '\n', ''); S.sl = 1; }   // 앞 판에서 넣던 첫 줄은 뺌
-  if (!t && !S.sl) { t = BODY; S.sl = 1; }
+  if (!t && !S.sl) { t = body(S.ty); S.sl = 1; }
   t = t.replace(new RegExp(`선착대\\((?:○○|${ST.map(s => s.k).join('|')})(?:출동)?대\\)`), `선착대(${u ? u.k : '○○'}출동대)`);
   if (t !== S.f.sum) { S.f.sum = t; if ($('sum') !== document.activeElement) $('sum').value = t; }
 }
-const empty = k => S.f[k] == null || S.f[k] === '' || k === 'sum' && S.f.sum.search(BL) >= 0;
+const empty = k => !(S.ty && (NONE.includes(k) || k === 'hurt' && S.ty === 'r')) && (S.f[k] == null || S.f[k] === '' || k === 'sum' && S.f.sum.search(BL) >= 0);
 const missing = () => Object.keys(NEED).filter(empty);
 
 // ---------- 화면 ----------
@@ -458,7 +506,10 @@ function syncOwn() {
   }
 }
 function form() { for (const k of F) $(k).value = S.f[k] ?? ''; acts(); draw(); }
+// 받는 곳: 구조, 구급은 우리 소방서(기본)와 충청남도지사 가운데 고름
+const toUs = () => !!S.ty && S.f.to !== 'do';
 function draw() {
+  $('to').options[0].textContent = HQ.n;
   autoLaw(); forest();
   syncSum(); const H = lay(make()).px; if (H !== MH) { MH = H; if (S.pos && !mapOwn) { if (mapB) freeMap(); clearTimeout(mapT); mapT = setTimeout(refit, 400); } }
   for (const k in NEED) $(k).classList.toggle('need', empty(k)); syncOwn();
@@ -468,19 +519,19 @@ function draw() {
   const L = t => `<span class="lb">${[...t].join(' ')}</span>: `, B = '❍ ', ax = m.acts.map(a => E(a).replace('초진     (', '초진 &nbsp; &nbsp;❍ ('));
   $('paper').innerHTML = `<div class="box"><div class="law"><span>■ 소방기본법 시행규칙 [별지 제1호서식] <i>&lt;개정 2016.1.27.&gt;</i></span><b>대외유출금지</b></div>
 <h3>화재 등 사고상황보고서</h3>
-<div class="to"><div>수신: 충청남도지사<br>참조: 119종합상황실장<br>발신: ${HQ.n}장</div><div>보고 일시: ${E(m.rdate) || btn('rdate', '보고 일시')}<br>작 &nbsp;성 &nbsp;자: ${V('writer')}<br>보고책임자: ${V('boss')}</div></div>
+<div class="to"><div>${toUs() ? `수신: ${HQ.n}<br>발신: ${HQ.n} 현장대응단장` : `수신: 충청남도지사<br>참조: 119종합상황실장<br>발신: ${HQ.n}장`}</div><div>보고 일시: ${E(m.rdate) || btn('rdate', '보고 일시')}<br>작 &nbsp;성 &nbsp;자: ${V('writer')}<br>보고책임자: ${V('boss')}</div></div>
 <table><tr class="c"><td>발신지</td><td>${HQ.n} 현장대응단</td><td>관할소방서</td><td>${HQ.n}</td><td>접수시간</td><td>${V('t0')}</td></tr><tr><td class="c">제목</td><td colspan="5">${S.f.addr ? '' : btn('addr') + ' '}${S.f.kind ? '' : btn('kind') + ' '}<b>${E(m.title).replace('○○', btn('no', '번호')).replace('법정 OR 비법정', btn('law', '법정/비법정'))}</b></td></tr></table>
 <div class="bd p1"><h4><span>1. 발생개요</span><span class="r">&lt;신고 건수: ${S.f.calls ? E(m.calls) + '건' : btn('calls')}&gt;</span></h4>
-<div class="i">가. ${L('일시')}${E(m.when)}</div><div class="n">※ ${E(m.first)}</div><div class="i">나. ${L('장소')}${E(m.place) || btn('addr')}</div><div class="i">다. ${L('대상')}${V('target')}</div><div class="n">※ 건물구조: ${V('bld')}</div>
-<div class="i">라. ${L('소유자')}${V('own')}</div><div class="i">마. ${L('점유자')}${V('occ')}</div><div class="i">바. ${L('원인')}<b>${V('cause')}</b></div><div class="i">사. 사고개요</div>${m.sum ? m.sum.split('\n').map(t => `<div class="i sm${/^\s*-/.test(t) ? ' ds' : ''}">${E(t.trim()).replace(BL, x => `<button type="button" data-f="sum">${x}</button>`)}</div>`).join('') : `<div class="i">${btn('sum')}</div>`}
-<h4>2. 피해상황</h4><div class="i">가. 인명피해: ${V('hurt')}</div><div class="i">나. 재산피해: ${V('loss')}</div></div>
+<div class="i">가. ${L('일시')}${E(m.when)}</div><div class="n">※ ${E(m.first)}</div><div class="i">나. ${L('장소')}${E(m.place) || btn('addr')}</div>${S.ty ? '' : `<div class="i">다. ${L('대상')}${V('target')}</div><div class="n">※ 건물구조: ${V('bld')}</div>
+<div class="i">라. ${L('소유자')}${V('own')}</div><div class="i">마. ${L('점유자')}${V('occ')}</div><div class="i">바. ${L('원인')}<b>${V('cause')}</b></div>`}<div class="i">${S.ty ? '다' : '사'}. 사고개요</div>${m.sum ? m.sum.split('\n').map(t => `<div class="i sm${/^\s*-/.test(t) ? ' ds' : ''}">${E(t.trim()).replace(BL, x => `<button type="button" data-f="sum">${x}</button>`)}</div>`).join('') : `<div class="i">${btn('sum')}</div>`}
+${S.ty ? `<h4>2. ${S.ty === 'e' ? '피해상황' : vicT()}</h4>${S.ty === 'e' ? `<div class="i">가. 인명피해: ${V('hurt')}</div>` : ''}<table class="vt"><tr>${VC().map(q => `<th>${q[1]}</th>`).join('')}</tr>${vicR().map(r => `<tr>${r.map((t, j) => `<td>${E(t) || (j ? '' : btn('vic', '성명'))}</td>`).join('')}</tr>`).join('')}</table>` : `<h4>2. 피해상황</h4><div class="i">가. 인명피해: ${V('hurt')}</div><div class="i">나. 재산피해: ${V('loss')}</div>`}</div>
 <div class="ft">210mm×297mm[백상지(80g/㎡) 또는 중질지(80g/㎡)]</div></div>
 <div class="box bd"><h4>3. 동원상황</h4><div class="i">가. 인원: ${E(m.ppl)} ${m.ppl === '0명' ? btn('ppl', '인원') : ''}</div><div class="i">나. 장비: ${E(m.veh)} ${m.veh === '0대' ? btn('veh', '장비') : ''}</div>
 <h4>4. 조치사항</h4>${ax.map(a => `<div class="i pre">${B}${a}${/\(  :  \)/.test(a) ? ' ' + btn('acts', '시각') : ''}</div>`).join('')}
-<h4>5. 그 밖의 사항</h4><div class="i">${B}화재보험: ${V('ins')} / 언론보도: ${V('press')}</div><div class="i">${B}소방시설설치 및 작동유무: ${V('fac')}</div><div class="i">${B}기상: ${E(m.wx)} ${wm.map(k => btn(k)).join(' ')}</div></div>
+<h4>5. 그 밖의 사항</h4><div class="i">${B}${S.ty ? '' : `화재보험: ${V('ins')} / `}언론보도: ${V('press')}</div>${S.ty ? '' : `<div class="i">${B}소방시설설치 및 작동유무: ${V('fac')}</div>`}<div class="i">${B}기상: ${E(m.wx)} ${wm.map(k => btn(k)).join(' ')}</div></div>
 <h4 class="big">□ 위치도</h4>${mapU ? `<img class="mp" src="${mapU}" alt="위치도">${mapOwn ? '' : '<button type="button" class="edb" data-ed="1">위치도 고치기</button>'}` : `<div class="i">${btn('addr', '주소를 넣고 찾기를 누르면 그려집니다 / 주소')}</div>`}
 <h4 class="big">□ 현장사진</h4><div class="ph">${(pics.length ? pics : [0, 0]).concat(pics.length % 2 ? [0] : []).map(p => `<div>${p ? `<img src="${p.u}" alt="현장사진">` : btn('pics', '사진')}</div>`).join('')}</div>`;
-  const n = missing().length + S.a.filter(a => !tm(a.t)).length + (mapB ? 0 : 1) + (pics.length ? 0 : 1) + (m.ppl === '0명') + (m.veh === '0대');
+  const n = missing().length + S.a.filter(a => !tm(a.t)).length + (mapB ? 0 : 1) + (pics.length ? 0 : 1) + (m.ppl === '0명') + (m.veh === '0대') + (S.ty ? S.vic.filter(r => !r[0]).length : 0);
   document.querySelector('[data-go=out]').textContent = n ? `보고서 (빈칸 ${n})` : '보고서'; keep(); return n;
 }
 
@@ -488,6 +539,10 @@ function draw() {
 const X = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '');
 let pid = 1279851430;
 const pic = (ref, w, h, W, H, chr) => { const id = pid++, ow = w * 75, oh = h * 75; return `<hp:pic id="${id}" zOrder="${id % 1000}" numberingType="PICTURE" textWrap="TOP_AND_BOTTOM" textFlow="BOTH_SIDES" lock="0" dropcapstyle="None" href="" groupLevel="0" instid="${id - 1e9}" reverse="0"><hp:offset x="0" y="0"/><hp:orgSz width="${ow}" height="${oh}"/><hp:curSz width="${W}" height="${H}"/><hp:flip horizontal="0" vertical="0"/><hp:rotationInfo angle="0" centerX="${W >> 1}" centerY="${H >> 1}" rotateimage="1"/><hp:renderingInfo><hc:transMatrix e1="1" e2="0" e3="0" e4="0" e5="1" e6="0"/><hc:scaMatrix e1="${(W / ow).toFixed(6)}" e2="0" e3="0" e4="0" e5="${(H / oh).toFixed(6)}" e6="0"/><hc:rotMatrix e1="1" e2="0" e3="0" e4="0" e5="1" e6="0"/></hp:renderingInfo><hc:img binaryItemIDRef="${ref}" bright="0" contrast="0" effect="REAL_PIC" alpha="0"/><hp:imgRect><hc:pt0 x="0" y="0"/><hc:pt1 x="${ow}" y="0"/><hc:pt2 x="${ow}" y="${oh}"/><hc:pt3 x="0" y="${oh}"/></hp:imgRect><hp:imgClip left="0" right="${ow}" top="0" bottom="${oh}"/><hp:inMargin left="0" right="0" top="0" bottom="0"/><hp:imgDim dimwidth="${ow}" dimheight="${oh}"/><hp:effects/><hp:sz width="${W}" widthRelTo="ABSOLUTE" height="${H}" heightRelTo="ABSOLUTE" protect="0"/><hp:pos treatAsChar="${chr}" affectLSpacing="0" flowWithText="1" allowOverlap="0" holdAnchorAndSO="0" vertRelTo="PARA" horzRelTo="COLUMN" vertAlign="TOP" horzAlign="LEFT" vertOffset="0" horzOffset="0"/><hp:outMargin left="0" right="0" top="0" bottom="0"/></hp:pic>`; };
+const vicTbl = () => {
+  const W = S.ty === 'e' ? [6600, 7200, 8000, 9000, 8600, 7600] : [8600, 9000, 10400, 8600, 10400], H = 2100, R = [VC().map(q => q[1]), ...vicR()], sum = W.reduce((a, b) => a + b);
+  return `<hp:tbl id="1137337258" zOrder="2" numberingType="TABLE" textWrap="TOP_AND_BOTTOM" textFlow="BOTH_SIDES" lock="0" dropcapstyle="None" pageBreak="CELL" repeatHeader="1" rowCnt="${R.length}" colCnt="${W.length}" cellSpacing="0" borderFillIDRef="5" noAdjust="0"><hp:sz width="${sum}" widthRelTo="ABSOLUTE" height="${H * R.length}" heightRelTo="ABSOLUTE" protect="0"/><hp:pos treatAsChar="1" affectLSpacing="0" flowWithText="1" allowOverlap="0" holdAnchorAndSO="0" vertRelTo="PARA" horzRelTo="PARA" vertAlign="TOP" horzAlign="LEFT" vertOffset="0" horzOffset="0"/><hp:outMargin left="140" right="140" top="140" bottom="140"/><hp:inMargin left="141" right="141" top="141" bottom="141"/>${R.map((r, i) => `<hp:tr>${r.map((t, j) => `<hp:tc name="" header="0" hasMargin="0" protect="0" editable="0" dirty="0" borderFillIDRef="5"><hp:subList id="" textDirection="HORIZONTAL" lineWrap="BREAK" vertAlign="CENTER" linkListIDRef="0" linkListNextIDRef="0" textWidth="0" textHeight="0" hasTextRef="0" hasNumRef="0"><hp:p id="2147483648" paraPrIDRef="22" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="23"><hp:t>${X(t)}</hp:t></hp:run></hp:p></hp:subList><hp:cellAddr colAddr="${j}" rowAddr="${i}"/><hp:cellSpan colSpan="1" rowSpan="1"/><hp:cellSz width="${W[j]}" height="${H}"/><hp:cellMargin left="141" right="141" top="141" bottom="141"/></hp:tc>`).join('')}</hp:tr>`).join('')}</hp:tbl>`;
+};
 async function hwpx() {
   const z = await JSZip.loadAsync(await (await fetch('template.hwpx')).arrayBuffer()), rd = f => z.file(f).async('string'), m = make();
   // 작성자와 보고책임자 줄은 자간 -3 글자 모양(서식의 21번)으로. 이름이 두 줄로 넘어가지 않게
@@ -503,6 +558,13 @@ async function hwpx() {
   // ※ 두 줄(선착대, 건물구조)을 같은 글꼴(32번, HY그래픽)과 같은 자리(빈칸 4개)로
   s = s.replace(/<hp:run charPrIDRef="\d+"><hp:t> +<\/hp:t><\/hp:run><hp:run charPrIDRef="\d+"><hp:t>(※ (?:\{\{first|건물구조))/g, '<hp:run charPrIDRef="30"><hp:t>    </hp:t></hp:run><hp:run charPrIDRef="32"><hp:t>$1');
   s = s.replaceAll('금산소방서', HQ.n);
+  if (S.ty) {   // 구조, 구급: 화재에만 쓰는 줄을 빼고 인적사항 표를 넣음
+    for (const k of ['target', 'bld', 'own', 'occ', 'cause', 'loss', 'fac']) rep(k, []);
+    s = s.replace('사. 사고개요', '다. 사고개요').replace('2. 피해상황', S.ty === 'e' ? '$&' : '2. ' + vicT()).replace('화재보험: {{ins}} / ', '');
+    if (toUs()) s = s.replace('수신: 충청남도지사', '수신: ' + HQ.n).replace(/<hp:p (?:(?!<hp:p ).)*?참조: 119종합상황실장.*?<\/hp:p>/s, '').replace(/발신: [^<]*소방서장\s*/, `발신: ${HQ.n} 현장대응단장`);
+    const tb = vicTbl(); if (S.ty === 'e') rep('hurt', [m.hurt, '{{hurt}}']);
+    s = s.replace(/(<hp:run charPrIDRef="\d+">)<hp:t>[^<]*\{\{hurt\}\}<\/hp:t><\/hp:run>/, (_, a) => a + tb + '<hp:t/></hp:run>');
+  }
   rep('first', [m.first]);
   rep('act', m.acts.length ? m.acts.map(t => t.replace('초진     (', '초진    \uf06d (')) : ['']); // 사고개요: "- "로 시작하는 줄은 원래 서식의 내어쓰기(41번 문단 모양)로 둘째 줄부터 글자에 맞추고, 줄은 단어 단위로 바뀜 (서식의 BREAK_WORD가 한글에서는 어절 단위)
   const SL = String(m.sum || '').split('\n').map(t => t.trim()); rep('sum', SL.map((_, i) => `{{sum${i}}}`));
@@ -521,7 +583,7 @@ async function hwpx() {
 }
 async function save() {
   try {
-    const b = await hwpx(), a = document.createElement('a'), v = (S.f.addr || '').match(/\S+리/); a.href = URL.createObjectURL(b); a.download = `화재상황보고서_${(S.f.date || '').slice(2).replace(/-/g, '')}${v ? '_' + v[0] : ''}.hwpx`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4);
+    const b = await hwpx(), a = document.createElement('a'), v = (S.f.addr || '').match(/\S+리/); a.href = URL.createObjectURL(b); a.download = `${TYN[S.ty || '']}상황보고서_${(S.f.date || '').slice(2).replace(/-/g, '')}${v ? '_' + v[0] : ''}.hwpx`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4);
     const n = draw(); say('sst', n ? `받았습니다. 빈칸 ${n}개는 한글에서 채워 주세요` : '받았습니다');
   } catch (e) { console.error(e); say('sst', '파일을 만들지 못했습니다. 다시 눌러 주세요', 1); }
 }
@@ -535,7 +597,7 @@ $('pf').onchange = e => { addPics([...e.target.files]); e.target.value = ''; };
 $('mf').onchange = async e => { const f = e.target.files[0]; if (!f) return; mapOwn = true; mseq++; setMap(await crop(f, MW, MH)); };
 $('mk').onclick = () => { S.f.sum = ''; delete S.sl; draw(); form(); };
 $('sum').addEventListener('click', e => { const t = e.target, c = t.selectionStart; if (c !== t.selectionEnd) return; for (const m of t.value.matchAll(BL)) if (c >= m.index && c <= m.index + m[0].length) return t.setSelectionRange(m.index, m.index + m[0].length); });   // 빈칸을 누르면 통째로 골라져 바로 고쳐 쓸 수 있음
-let sure = 0; $('clr').onclick = e => { if (!sure) { sure = 1; e.target.textContent = '한 번 더 누르면 지워집니다'; setTimeout(() => { sure = 0; e.target.textContent = '모두 지우기'; }, 4000); return; } seq++; mseq++; S = fresh(); pics.forEach(p => URL.revokeObjectURL(p.u)); pics = []; mapOwn = false; buildings = []; $('bpw').hidden = true; ['ast', 'wst', 'sst'].forEach(i => say(i, '')); $('pk').innerHTML = ''; setMap(null); showPics(); form(); $('in').scrollTop = 0; };
+let sure = 0; $('clr').onclick = e => { if (!sure) { sure = 1; e.target.textContent = '한 번 더 누르면 지워집니다'; setTimeout(() => { sure = 0; e.target.textContent = '모두 지우기'; }, 4000); return; } seq++; mseq++; S = fresh(); tyUI(); pics.forEach(p => URL.revokeObjectURL(p.u)); pics = []; mapOwn = false; buildings = []; $('bpw').hidden = true; ['ast', 'wst', 'sst'].forEach(i => say(i, '')); $('pk').innerHTML = ''; setMap(null); showPics(); form(); $('in').scrollTop = 0; };
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const D = b.dataset;
   if (D.go) go(D.go);
@@ -545,6 +607,9 @@ document.addEventListener('click', e => {
     if (add.length) { S.a.splice(afterArr(), 0, ...add.map(q => ({ t: '', x: q + '출동대 현장 도착' }))); } else S.a = S.a.filter(a => xk(a) !== k);
     acts(); draw(); reUnit();
   }
+  if (D.ty !== undefined) setTy(D.ty);
+  if (D.vd) { S.vic.splice(+D.vd, 1); showVic(); draw(); }
+  if (D.va && S.vic.length < 12) { S.vic.push(NP()); showVic(); draw(); $('vic').lastElementChild.querySelector('input').focus(); }
   if (D.oa !== undefined) showOt();
   if (D.ot) addOt(D.ot);
   if (D.un) { S.uMan = true; setUnit(D.un); form(); reUnit(); }
@@ -561,7 +626,7 @@ document.addEventListener('click', e => {
   if (D.pd) { URL.revokeObjectURL(pics[D.pd].u); pics.splice(+D.pd, 1); showPics(); draw(); }
   if (D.f) { go('in'); const t = $(D.f); (t.hidden ? $(D.f + 'S') : t).scrollIntoView({ block: 'center' }); (t.hidden ? $(D.f + 'S') : D.f === 'acts' ? t.querySelector('.need') : D.f === 'pics' ? $('pf') : t.matches('input,select,textarea') ? t : t.querySelector('input'))?.focus(); }
 });
-$('in').addEventListener('input', e => { const t = e.target, D = t.dataset; if (F.includes(t.id)) S.f[t.id] = t.value; else if (D.n) { const [k, i] = D.n.split(','); S[k][i] = parseInt(t.value) || 0; } else if (D.a) { const [i, k] = D.a.split(','); S.a[i][k] = t.value.replace(/\n/g, ' '); if (k === 't') { t.classList.toggle('need', !tm(t.value)); if (/^\d{4}$/.test(t.value) && tm(t.value)) { S.a[i].t = t.value = tm(t.value); nextT(t); } } else if (/ 현장 도착/.test(t.value)) { const s = TPL[3][2].test(t.value) && ST.find(s => t.value.split(' 현장 도착')[0].includes(s.k)); if (s && S.a.find(a => TPL[3][2].test(a.x)) === S.a[i]) { S.f.unit = s.k; S.uMan = true; } } } else return; draw(); });
+$('in').addEventListener('input', e => { if ($('ckl').innerHTML) { $('ckl').innerHTML = ''; say('cks', ''); } const t = e.target, D = t.dataset; if (F.includes(t.id)) S.f[t.id] = t.value; else if (D.n) { const [k, i] = D.n.split(','); S[k][i] = parseInt(t.value) || 0; } else if (D.a) { const [i, k] = D.a.split(','); S.a[i][k] = t.value.replace(/\n/g, ' '); if (k === 't') { t.classList.toggle('need', !tm(t.value)); if (/^\d{4}$/.test(t.value) && tm(t.value)) { S.a[i].t = t.value = tm(t.value); nextT(t); } } else if (/ 현장 도착/.test(t.value)) { const s = TPL[3][2].test(t.value) && ST.find(s => t.value.split(' 현장 도착')[0].includes(s.k)); if (s && S.a.find(a => TPL[3][2].test(a.x)) === S.a[i]) { S.f.unit = s.k; S.uMan = true; } } } else return; draw(); });
 $('in').addEventListener('change', async e => {
   const t = e.target, D = t.dataset;
   if (t.id === 't0') { const v = tm(t.value); if (v) t.value = v; if (t.id === 't0' && v) { S.f.t0 = v; const o = S.a.find(a => /^신고접수/.test(a.x)); if (o) o.t = v; sortA(); acts(); } }
@@ -589,6 +654,29 @@ $('acts').addEventListener('keydown', e => { if (e.key !== 'Enter' || e.isCompos
   $('hql').onclick = e => { const k = e.target.dataset.hq; if (!k) return; if (k === hqId) return $('hqd').close(); keep(); hqId = k; try { localStorage.setItem('report_hq', k); } catch (x) {} if (k === HK) $('hqd').close(); else location.reload(); };
   if (!HQS[hqId]) { hqId = ''; show(); }
 }
+$('vic').addEventListener('input', e => { $('ckl').innerHTML = ''; const [i, j] = e.target.dataset.vc.split(','); S.vic[i][j] = e.target.value; if (j === '0') e.target.classList.toggle('need', !e.target.value); draw(); });
+// 오타와 띄어쓰기: 자주 틀리는 것만 규칙으로 찾음. 글은 앱 밖으로 보내지 않음
+const VB = '확인|발견|발생|신고|구조|이송|진압|투입|사용|요청|통제|실시|추락|인계|대피|조치', FIX = [
+  [/됬/g, '됐'], [/됌/g, '됨'], [/몇일/g, '며칠'], [/심페/g, '심폐'], [/[재제]새동/g, '제세동'], [/재세동/g, '제세동'], [/구조대상쟈|구조데상자|구조대싱자/g, '구조대상자'], [/병윈/g, '병원'], [/헌장/g, '현장'], [/화제(?=가 발생|발생|진압|현장)/g, '화재'],
+  [/([가-힣])수(?= ?[있없][가-힣])/g, (m, a) => (a.charCodeAt(0) - 0xAC00) % 28 === 8 ? a + ' 수' : m], [/( 수)(?=[있없][가-힣])/g, '$1 '],
+  [/([가-힣)])및/g, '$1 및'], [/및(?=[가-힣(])/g, '및 '],
+  [/(을|를|에서|으로|에게|에|이|가)(?=(?:발견|발생|신고|이송|진압|투입|요청|통제|실시|인계)(?:함|됨|하|되|된|한|했|중|후))/g, '$1 '], [/(을|를)(?=(?:확인|구조|사용|추락|대피|조치)(?:함|됨|하|되|한|했))/g, '$1 '],
+  [/(하던|있던|물놀이|작업|이동|주행|운전|정차|대기|진화|진압|이송|수색|보행|등산|취침|조사|치료)중(?=$|[\s,.)]|인 |에 |임|이던|이었)/g, '$1 중'],
+  [/(현장|병원)(?=도착)/g, '$1 '], [/도착(?=당시)/g, '도착 '], [/([가-힣](?:된|한|하는|되는|있는|없는))것(?=[을이은]|으로)/g, '$1 것'], [/(확인|이송|구조|조치|처치|진압|도착|인계|접수|실시|통제|대피)후(?=[\s,]|$)/g, '$1 후'], [/(이상|피해|부상자|반응|의식|호흡|맥박)(?=없[음는이])/g, '$1 '],
+  [new RegExp(`(${VB}|도착|완료|처치) (?=(?:함|됨|하였|하고|하여|했|되어|되었)(?:$|[\\s.,)가-힣]))`, 'g'), '$1'],
+  [/(\d) (?=(?:명|대|건|층|세|분|km|m|㎡)(?:$|[^가-힣A-Za-z]))/g, '$1'], [/([가-힣)]) +(?=[.,)](?:\s|$))/g, '$1'], [/([가-힣)][.,])(?=[가-힣])/g, '$1 '], [/([가-힣.,]) {2,}(?=[가-힣])/g, '$1 ']
+], CKF = ['spot', 'target', 'cause', 'sum', 'hurt', 'loss', 'fac', 'press'];
+const ckAll = () => [...CKF.filter(k => S.f[k] && !(S.ty && NONE.includes(k)) && !(k === 'spot' && !S.ty)).map(k => [S.f, k]), ...S.a.map(a => [a, 'x']), ...(S.ty ? S.vic.flatMap(r => VC().filter(q => q[0]).map(q => [r, q[0]])) : [])];
+const ckFind = () => ckAll().flatMap(([o, k]) => {
+  const t = String(o[k] || ''), L = []; if (/^초진 {2,}/.test(t)) return L;
+  for (const [re, to] of FIX) for (const m of t.matchAll(re)) { const r = typeof to === 'function' ? to(...m) : to.replace('$1', m[1] ?? ''); if (r !== m[0]) L.push({ o, k, t, i: m.index, n: m[0].length, r }); }
+  return L.sort((a, b) => a.i - b.i);
+});
+const ckDo = f => f.o[f.k] = f.t.slice(0, f.i) + f.r + f.t.slice(f.i + f.n);
+let CK = [];
+const ckShow = done => { CK = ckFind(); $('ckl').innerHTML = CK.map((f, i) => { const a = f.t.slice(0, f.i).match(/[^\s]{0,8}$/)[0], b = f.t.slice(f.i + f.n).match(/^[^\s]{0,8}/)[0]; return `<div class="ck"><span><s>${E(a + f.t.substr(f.i, f.n) + b)}</s><b>${E(a + f.r + b)}</b></span><button type="button" data-ck="${i}">고치기</button></div>`; }).join('') + (CK.length > 1 ? '<button type="button" data-ck="all" class="cka">모두 고치기</button>' : ''); say('cks', CK.length ? `${CK.length}곳이 이상합니다. 맞는지 보고 고치세요` : `${done ? '고쳤습니다. ' : ''}자주 틀리는 오타와 띄어쓰기는 없습니다. 모든 오타를 찾지는 못하니 한 번 읽어 보세요`); };
+$('ckb').onclick = () => ckShow();
+$('ckl').onclick = e => { const k = e.target.dataset.ck; if (!k) return; if (k === 'all') { for (let i = 0, f; i < 300 && (f = ckFind()[0]); i++) ckDo(f); } else ckDo(CK[k]); form(); showVic(); ckShow(1); };
 $('otx').onclick = () => $('otd').close(); $('otf').onsubmit = e => { e.preventDefault(); addOt($('ott').value); };
 // ---------- 시작 ----------
 (async () => {
@@ -596,7 +684,8 @@ $('otx').onclick = () => $('otd').close(); $('otf').onsubmit = e => { e.preventD
     if (d?.a?.length === 1 && !tm(d.a[0].t)) delete d.a;   // 조치사항을 안 쓴 옛 내용은 새 기본 순서로
     for (const a of d?.a || []) a.x = a.x.replace(new RegExp(`^(${ST.map(s => s.k).join('|')})대(?= 현장 도착)`), '$1출동대');   // 앞 판에서 쓰던 이름
     if (d?.p?.length === 5) d.p.splice(4, 0, 0);   // 산림재난대응단이 없던 때 적어 둔 것
+    if (d?.ty && !d.vic) for (const k of NONE) if (d.f?.[k] === '해당 없음') d.f[k] = '';   // 앞 판에서 채워 둔 것
     if (d?.f) S = { ...fresh(), ...d, p: PP.map((_, i) => d.p?.[i] || 0), v: VV.map((_, i) => d.v?.[i] || 0) }; if (HQ.tg && S.f.unit === MAIN) merge(true); } catch (e) {}
-  form(); go('in'); if (S.pos) { makeMap(); } stations().then(() => { if (S.pos && !mapB) makeMap(); }).catch(() => {});
+  tyUI(); form(); go('in'); if (S.pos) { makeMap(); } stations().then(() => { if (S.pos && !mapB) makeMap(); }).catch(() => {});
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

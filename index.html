@@ -58,7 +58,7 @@ button.go{height:54px;font-size:17px;border-radius:12px;background:var(--act);bo
 #paper .mp{display:block;width:100%;height:auto}#paper .ph{display:grid;grid-template-columns:1fr 1fr;border:1px solid #333}
 #paper .ph div{aspect-ratio:24/15;display:grid;place-items:center;overflow:hidden}#paper .ph div:nth-child(even){border-left:1px solid #333}#paper img{width:100%;height:100%;object-fit:cover;display:block}
 .st{font-size:14px;color:var(--sub);margin:6px 0 0}.st.bad{color:var(--red);font-weight:700}
-.file{display:grid;place-items:center;height:54px;border-radius:12px;background:light-dark(#0f2747,#33447a);color:#fff;font-weight:700;cursor:pointer}.cnt>[hidden]{display:none}.file{position:relative}.file input{position:absolute;opacity:0;width:1px;height:1px}.file:focus-within{outline:3px solid #5b8dff}
+.file{display:grid;place-items:center;height:54px;border-radius:12px;background:light-dark(#0f2747,#33447a);color:#fff;font-weight:700;cursor:pointer}.cnt>[hidden]{display:none}body:not([data-ty=""]) .fo,body[data-ty=""] .nf,body[data-ty=r] .nr{display:none!important}.vp{display:grid;grid-template-columns:26px 1fr;padding:12px 0;border-top:1px solid light-dark(#d9dfe8,#3c4a70)}.vp>b{padding-top:2px}.vp button{align-self:end;height:48px;border:1px solid light-dark(#c9d2e3,#3c4a70);border-radius:12px;background:transparent;color:inherit;font:inherit;cursor:pointer}#ckb,.cka{width:100%;height:50px;border:1px solid light-dark(#c9d2e3,#3c4a70);border-radius:12px;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer}#cks:empty{display:none}.ck{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid light-dark(#d9dfe8,#3c4a70)}.ck s{display:block;opacity:.65}.ck button{flex:none;height:44px;padding:0 14px;border:0;border-radius:12px;background:light-dark(#0f2747,#33447a);color:#fff;font:inherit;cursor:pointer}#save{margin-top:14px}#paper .vt{width:100%;border-collapse:collapse;margin:4px 0 0}#paper .vt th,#paper .vt td,#paper .vt td:first-child{border:1px solid #333;text-align:center;padding:4px;font-weight:400}#tys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}#tys button{height:52px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;font:inherit;font-size:18px;font-weight:900;cursor:pointer}#tys [aria-pressed=true]{border-color:transparent;background:#c8361b}#tys [data-ty=r][aria-pressed=true]{background:#1766d6}#tys [data-ty=e][aria-pressed=true]{background:#0f7d3f}.file{position:relative}.file input{position:absolute;opacity:0;width:1px;height:1px}.file:focus-within{outline:3px solid #5b8dff}
 details{background:var(--bg);border-radius:16px;padding:16px;margin-bottom:12px}summary{font-size:20px;font-weight:900;cursor:pointer}
 .pre{white-space:pre-wrap}#paper .sm{word-break:keep-all;overflow-wrap:anywhere}#paper .ds{padding-left:38px;text-indent:-.72em}#paper .ds button{text-indent:0}
 @media(min-width:1000px){main{grid-template-columns:500px minmax(0,1fr)}nav{display:none}#in{border-right:1px solid var(--navy2)}body #in,body #out{display:block!important}}
@@ -67,26 +67,28 @@ details{background:var(--bg);border-radius:16px;padding:16px;margin-bottom:12px}
 #otd{width:min(520px,calc(100vw - 32px));box-sizing:border-box;border:0;border-radius:20px;padding:22px;background:var(--bg);color:inherit}#otd::backdrop{background:rgba(5,10,25,.7)}#otd h2{margin:0 0 4px}#otd p{margin:0 0 14px;color:var(--sub)}
 #hql{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}#hql button,#hqx{height:52px;border-radius:12px;border:1px solid light-dark(#c9d2e3,#3c4a70);background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer}#hql [aria-pressed=true]{background:#0f2747;color:#fff;border-color:#0f2747}#hqx{width:100%;margin-top:14px}#hqx[hidden]{display:none}
 #otl{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}#otl button,#otx{height:52px;border-radius:12px;border:1px solid light-dark(#c9d2e3,#3c4a70);background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer}#otl [aria-pressed=true]{background:#0f2747;color:#fff;border-color:#0f2747}#otx{width:100%;margin-top:14px}#otx[hidden]{display:none}#otl button:first-child{grid-column:1/-1}#otf{display:flex;gap:8px;align-items:end;margin-top:16px}#otf label{flex:1;min-width:0}#otf button{height:48px;padding:0 18px;border:0;border-radius:12px;background:#0f2747;color:#fff;font:inherit;font-weight:700;cursor:pointer}
-</style></head><body data-v="in"><main>
+</style></head><body data-v="in" data-ty=""><main>
 <section id="in">
 <h1>화재상황보고서</h1>
 <button type="button" id="hqb">금산소방서<span>바꾸기</span></button><a id="gd" href="guide.html" target="_blank" rel="noopener">설명서</a>
 <p>신고 날짜와 시각, 주소를 넣으면 거리, 위치도, 날씨, 건물을 찾아 줍니다. 노란 칸만 직접 채우면 됩니다.</p>
-<div class="card"><h2>신고</h2><div class="g"><label>신고 날짜<input id="date" type="date"></label><label>신고 시각<input id="t0" inputmode="numeric" placeholder="1130"></label><label>보고서 번호<input id="no" inputmode="numeric" placeholder="예: 12"></label><label>법정/비법정<select id="law"><option value="">고르기<option>법정<option>비법정</select></label></div><p class="st" id="lawwhy" aria-live="polite"></p></div>
+<div id="tys" role="group" aria-label="보고서 종류"><button type="button" data-ty="">화재</button><button type="button" data-ty="r">구조</button><button type="button" data-ty="e">구급</button></div>
+<div class="card"><h2>신고</h2><div class="g"><label>신고 날짜<input id="date" type="date"></label><label>신고 시각<input id="t0" inputmode="numeric" placeholder="1130"></label><label class="nf">수신<select id="to"><option value="">금산소방서<option value="do">충청남도지사</select></label><label class="fo">보고서 번호<input id="no" inputmode="numeric" placeholder="예: 12"></label><label class="fo">법정/비법정<select id="law"><option value="">고르기<option>법정<option>비법정</select></label></div><p class="st fo" id="lawwhy" aria-live="polite"></p></div>
 <div class="card"><h2>장소</h2><div class="g">
 <label>신고 건수<input id="calls" inputmode="numeric"></label><div><label>사고 종류<select id="kindS" data-own="kind"><option value="">고르기<option>창고화재<option>주택화재<option>공장화재<option>차량화재<option>비닐하우스화재<option>산불<option>기타화재<option value="*">직접 쓰기</select></label><input id="kind" aria-label="사고 종류 직접 쓰기" placeholder="예: 축사화재" hidden></div>
 <label class="w">주소<input id="addr" placeholder="주소나 장소 이름 (예: 추부면사무소)"></label></div>
 <button class="go" id="find" type="button">주소로 거리, 위치도, 기상, 건물 찾기</button><p class="st" id="ast" aria-live="polite"></p><div id="pk"></div>
-<div class="g" style="margin-top:12px"><label class="w">도로명 주소<input id="road"></label>
+<div class="g" style="margin-top:12px"><label class="w">도로명 주소<input id="road"></label><label class="w nf">자세한 위치 (없으면 비워 둠)<input id="spot" placeholder="예: ○○다리 아래 교각" autocomplete="off"></label>
 <label>선착대<select id="unit"></select></label><label>선착대 거리(km)<input id="km1" inputmode="decimal"></label><label>지휘팀 거리(km)<input id="km2" inputmode="decimal"></label></div></div>
-<div class="card"><h2>대상과 피해</h2><div class="g">
-<label class="w">대상<input id="target" placeholder="김00 저온창고"></label>
-<label class="w" id="bpw" hidden>건축물대장에서 고르기<select id="bp"></select></label>
-<label class="w">건물구조<input id="bld" placeholder="샌드위치패널조 1동, 지상1층, 연면적 00㎡"></label>
-<label>소유자<input id="own" placeholder="김00(남, 00년생)"></label><label>점유자<input id="occ" placeholder="김00(여, 00년생)"></label>
-<div class="w"><label>원인<select id="causeS" data-own="cause"><option value="">고르기<option>조사 중<option>전기적 요인(추정)<option>기계적 요인 – 과열, 과부하(추정)<option>부주의(추정)<option>원인 미상<option value="*">직접 쓰기</select></label><input id="cause" aria-label="원인 직접 쓰기" placeholder="예: 담뱃불 부주의(추정)" hidden></div>
+<div class="card"><h2 id="h2t">대상과 피해</h2><div class="g">
+<label class="w fo">대상<input id="target" placeholder="김00 저온창고"></label>
+<label class="w fo" id="bpw" hidden>건축물대장에서 고르기<select id="bp"></select></label>
+<label class="w fo">건물구조<input id="bld" placeholder="샌드위치패널조 1동, 지상1층, 연면적 00㎡"></label>
+<label class="fo">소유자<input id="own" placeholder="김00(남, 00년생)"></label><label class="fo">점유자<input id="occ" placeholder="김00(여, 00년생)"></label>
+<div class="w fo"><label>원인<select id="causeS" data-own="cause"><option value="">고르기<option>조사 중<option>전기적 요인(추정)<option>기계적 요인 – 과열, 과부하(추정)<option>부주의(추정)<option>원인 미상<option value="*">직접 쓰기</select></label><input id="cause" aria-label="원인 직접 쓰기" placeholder="예: 담뱃불 부주의(추정)" hidden></div>
 <label class="w">사고개요<textarea id="sum" rows="7"></textarea></label><div class="w"><button type="button" id="mk">기본 문구로 다시 쓰기</button></div>
-<label>인명피해<input id="hurt"></label><label>재산피해<input id="loss" placeholder="조사 중"></label></div></div>
+<label class="nr">인명피해<input id="hurt"></label><label class="fo">재산피해<input id="loss" placeholder="조사 중"></label></div></div>
+<div class="card nf"><h2 id="vch">구조대상자 인적사항</h2><p class="st" style="margin:0 0 10px">이름은 김○○처럼 가려서 적으세요.</p><div id="vic"></div><div class="chips"><button type="button" data-va="1">+ 사람 추가</button></div></div>
 <div class="card"><h2>인원</h2><div class="cnt" id="ppl"></div>
 <h2>장비</h2><div class="cnt" id="veh"></div></div>
 <div class="card"><h2>조치사항</h2><p class="st" style="margin:0 0 8px">주소에서 가장 가까운 곳이 선착대로 골라집니다. 다르면 눌러서 바꾸고, 시각만 숫자 네 개로 치세요. 안 한 일은 ✕로 지우세요.</p><div class="chips" id="uns" style="margin:0 0 14px" role="group" aria-label="선착대"></div><p class="st" style="margin:0 0 6px">더 온 센터를 누르면 도착 줄, 거리, 위치도에 들어갑니다. 다른 소방서나 중앙119구조본부는 + 다른 곳을 누르세요. 도착 줄에만 들어갑니다.</p><div class="chips" id="xns" style="margin:0 0 14px" role="group" aria-label="더 온 센터"></div><div id="acts"></div><div class="chips" id="add"></div></div>
@@ -95,14 +97,14 @@ details{background:var(--bg);border-radius:16px;padding:16px;margin-bottom:12px}
 <label>습도(%)<input id="hum" inputmode="numeric"></label><label>풍속(m/s)<input id="wind" inputmode="decimal"></label>
 <label>풍향<select id="dir"><option value="">고르기<option>북<option>북동<option>동<option>남동<option>남<option>남서<option>서<option>북서</select></label><div><label>기상특보<select id="alertS" data-own="alert"><option value="">고르기<option>해당 없음<option>건조주의보<option>강풍주의보<option>한파주의보<option>대설주의보<option value="*">직접 쓰기</select></label><input id="alert" aria-label="기상특보 직접 쓰기" placeholder="예: 건조경보" hidden></div></div><p class="st" id="wst"></p></div>
 <div class="card"><h2>그 밖의 사항</h2><div class="g">
-<label>화재보험<input id="ins" placeholder="조사 중"></label><label>언론보도<input id="press" placeholder="해당 없음"></label>
-<label class="w">소방시설 작동<input id="fac" placeholder="소화기 사용"></label>
+<label class="fo">화재보험<input id="ins" placeholder="조사 중"></label><label>언론보도<input id="press" placeholder="해당 없음"></label>
+<label class="w fo">소방시설 작동<input id="fac" placeholder="소화기 사용"></label>
 <label class="w">보고 일시<input id="rdate" type="datetime-local"></label>
 <label>작성자<input id="writer" autocomplete="off"></label><label>보고책임자<input id="boss" autocomplete="off"></label></div></div>
 <div class="card"><h2>사진</h2><label class="file" id="pics" tabindex="-1">현장사진 고르기<input id="pf" type="file" accept="image/*" multiple></label>
 <div class="chips" id="pl"></div>
 <label style="margin-top:14px">위치도를 직접 넣을 때만<input id="mf" type="file" accept="image/*" style="padding:8px"></label>
-<button class="go" id="save" type="button">한글 파일 받기</button><p class="st" id="sst" aria-live="polite"></p></div>
+</div><div class="card"><h2>마무리</h2><button type="button" id="ckb">오타/띄어쓰기 보기</button><p class="st" id="cks" aria-live="polite"></p><div id="ckl"></div><button class="go" id="save" type="button">한글 파일 받기</button><p class="st" id="sst" aria-live="polite"></p></div>
 
 <details><summary>새로 쓰기</summary><p class="st">적은 내용은 이 휴대폰에만 임시로 저장됩니다. 보고서를 다 받았으면 지워 주세요.</p><button type="button" id="clr">모두 지우기</button></details>
 </section>
@@ -114,4 +116,4 @@ details{background:var(--bg);border-radius:16px;padding:16px;margin-bottom:12px}
 <div class="edg" id="edb"><button type="button" data-e="in">지도 크게</button><button type="button" data-e="outz">지도 작게</button><button type="button" data-e="iin">확대 사진 크게</button><button type="button" data-e="iout">확대 사진 작게</button><button type="button" data-e="fin">불꽃 크게</button><button type="button" data-e="fout">불꽃 작게</button><button type="button" data-e="pin">불난 곳 옮기기</button><button type="button" data-e="rst">처음대로</button></div>
 <div class="edg" id="edp" hidden><button type="button" class="y" data-e="set">여기로 정하기</button><button type="button" data-e="no">취소</button></div></dialog>
 <nav><button type="button" data-go="in">입력</button><button type="button" data-go="out">보고서</button></nav>
-<script src="jszip.min.js"></script><script src="app.js?v=36"></script></body></html>
+<script src="jszip.min.js"></script><script src="app.js?v=39"></script></body></html>

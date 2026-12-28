@@ -22,13 +22,13 @@ h1+p{color:#c5cde0;margin:0 4px 16px 0}
 p{margin:0 0 12px;color:var(--sub);font-size:15px}
 label{display:block;font-weight:500;font-size:15px}
 .g{display:grid;grid-template-columns:1fr 1fr;gap:12px}.g .w{grid-column:1/-1}
-input,select,textarea{display:block;width:100%;height:48px;margin-top:4px;padding:0 11px;font:16px "Noto Sans KR",sans-serif;color:var(--ink);background:var(--field);border:1.5px solid var(--line);border-radius:10px}
+[data-own]~input[hidden],label+input[hidden]{display:none}input,select,textarea{display:block;width:100%;height:48px;margin-top:4px;padding:0 11px;font:16px "Noto Sans KR",sans-serif;color:var(--ink);background:var(--field);border:1.5px solid var(--line);border-radius:10px}
 textarea{height:auto;padding:10px 11px;line-height:1.5;resize:vertical}
 .need{background:var(--need)}
 button{font:500 16px "Noto Sans KR",sans-serif;height:48px;padding:0 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);cursor:pointer}
 button.go{height:54px;font-size:17px;border-radius:12px;background:var(--act);border-color:var(--act);color:var(--on);font-weight:700;width:100%;margin-top:10px}
 #pk button{display:block;width:100%;height:auto;min-height:48px;margin-top:8px;padding:8px 14px;text-align:left;line-height:1.4;font-size:15px;font-weight:400}#pk b{font-size:16px}
-#uns button{font-weight:700;height:auto;min-height:48px;padding:4px 13px;line-height:1.25}#uns small{display:block;font-size:12.5px;font-weight:500}#uns button[aria-pressed=true]{background:light-dark(#0f2747,#33447a);border-color:light-dark(#0f2747,#33447a);color:#fff}
+#uns button,#xns button{font-weight:700;height:auto;min-height:48px;padding:4px 13px;line-height:1.25}#uns small,#xns small{display:block;font-size:12.5px;font-weight:500}#uns button[aria-pressed=true],#xns button[aria-pressed=true]{background:light-dark(#0f2747,#33447a);border-color:light-dark(#0f2747,#33447a);color:#fff}
 :focus-visible{outline:3px solid #5b8dff;outline-offset:1px}
 .cnt{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px 14px}
 .cnt>div>span{font-size:15px;font-weight:500}.step{display:grid;grid-template-columns:46px 1fr 46px;margin-top:3px}
@@ -45,7 +45,7 @@ button.go{height:54px;font-size:17px;border-radius:12px;background:var(--act);bo
 #paper .to{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px dotted #333}#paper .to div{padding:5px 6px}#paper .to div+div{border-left:1px solid #444}
 #paper table{width:100%;border-collapse:collapse}#paper td{border-bottom:1px dotted #333;border-left:1px solid #444;padding:6px 5px}#paper td:first-child{border-left:0}#paper .c{text-align:center}
 #paper .bd{padding:8px 6px}#paper .p1{min-height:560px}#paper h4{display:flex;justify-content:space-between;font-size:15px;margin:18px 0 2px}#paper h4:first-child{margin-top:0}#paper h4.big{font-size:18px;font-weight:500;margin:12px 0 4px}#paper .r{font-weight:400}
-#paper .i{padding-left:16px}#paper .n{padding-left:26px;font-size:12.5px;font-weight:700}#paper .lb{display:inline-block;width:4.4em;text-align-last:justify}
+#paper .i{padding-left:16px}#paper .n{padding-left:26px;font-size:12.5px}#paper .lb{display:inline-block;width:4.4em;text-align-last:justify}
 #paper .ft{border-top:1px dotted #333;text-align:right;font-size:11px;padding:1px 6px}
 #paper button{height:auto;padding:0 10px;font:inherit;line-height:1.5;color:#111;background:#ffe45c;border:0;border-radius:3px}
 #paper .edb{display:block;margin:8px 0;padding:7px 18px;background:#0f2747;color:#fff;border-radius:8px;font-weight:700}
@@ -66,9 +66,9 @@ details{background:var(--bg);border-radius:16px;padding:16px;margin-bottom:12px}
 <section id="in">
 <h1>화재상황보고서</h1>
 <p>신고 날짜와 시각, 주소를 넣으면 거리, 위치도, 날씨, 건물을 찾아 줍니다. 노란 칸만 직접 채우면 됩니다.</p>
-<div class="card"><h2>신고</h2><div class="g"><label>신고 날짜<input id="date" type="date"></label><label>신고 시각<input id="t0" inputmode="numeric" placeholder="1130"></label></div></div>
+<div class="card"><h2>신고</h2><div class="g"><label>신고 날짜<input id="date" type="date"></label><label>신고 시각<input id="t0" inputmode="numeric" placeholder="1130"></label><label>보고서 번호<input id="no" inputmode="numeric" placeholder="예: 12"></label><label>법정/비법정<select id="law"><option value="">고르기<option>법정<option>비법정</select></label></div><p class="st" id="lawwhy" aria-live="polite"></p></div>
 <div class="card"><h2>장소</h2><div class="g">
-<label>신고 건수<input id="calls" inputmode="numeric"></label><label>사고 종류<input id="kind" list="kinds"><datalist id="kinds"><option>창고화재<option>주택화재<option>공장화재<option>차량화재<option>비닐하우스화재<option>산불<option>기타화재</datalist></label>
+<label>신고 건수<input id="calls" inputmode="numeric"></label><div><label>사고 종류<select id="kindS" data-own="kind"><option value="">고르기<option>창고화재<option>주택화재<option>공장화재<option>차량화재<option>비닐하우스화재<option>산불<option>기타화재<option value="*">직접 쓰기</select></label><input id="kind" aria-label="사고 종류 직접 쓰기" placeholder="예: 축사화재" hidden></div>
 <label class="w">주소<input id="addr" placeholder="주소나 장소 이름 (예: 추부면사무소)"></label></div>
 <button class="go" id="find" type="button">주소로 거리, 위치도, 기상, 건물 찾기</button><p class="st" id="ast" aria-live="polite"></p><div id="pk"></div>
 <div class="g" style="margin-top:12px"><label class="w">도로명 주소<input id="road"></label>
@@ -78,16 +78,16 @@ details{background:var(--bg);border-radius:16px;padding:16px;margin-bottom:12px}
 <label class="w" id="bpw" hidden>건축물대장에서 고르기<select id="bp"></select></label>
 <label class="w">건물구조<input id="bld" placeholder="샌드위치패널조 1동, 지상1층, 연면적 00㎡"></label>
 <label>소유자<input id="own" placeholder="김00(남, 00년생)"></label><label>점유자<input id="occ" placeholder="김00(여, 00년생)"></label>
-<label class="w">원인<input id="cause" list="causes" placeholder="조사 중"><datalist id="causes"><option>조사 중<option>전기적 요인(추정)<option>기계적 요인 – 과열, 과부하(추정)<option>부주의(추정)<option>원인 미상</datalist></label>
+<div class="w"><label>원인<select id="causeS" data-own="cause"><option value="">고르기<option>조사 중<option>전기적 요인(추정)<option>기계적 요인 – 과열, 과부하(추정)<option>부주의(추정)<option>원인 미상<option value="*">직접 쓰기</select></label><input id="cause" aria-label="원인 직접 쓰기" placeholder="예: 담뱃불 부주의(추정)" hidden></div>
 <label class="w">사고개요<textarea id="sum" rows="7"></textarea></label><div class="w"><button type="button" id="mk">기본 문구로 다시 쓰기</button></div>
 <label>인명피해<input id="hurt"></label><label>재산피해<input id="loss" placeholder="조사 중"></label></div></div>
 <div class="card"><h2>인원</h2><div class="cnt" id="ppl"></div>
 <h2>장비</h2><div class="cnt" id="veh"></div></div>
-<div class="card"><h2>조치사항</h2><p class="st" style="margin:0 0 8px">주소에서 가장 가까운 곳이 선착대로 골라집니다. 다르면 눌러서 바꾸고, 시각만 숫자 네 개로 치세요. 안 한 일은 ✕로 지우세요.</p><div class="chips" id="uns" style="margin:0 0 14px" role="group" aria-label="선착대"></div><div id="acts"></div><div class="chips" id="add"></div></div>
+<div class="card"><h2>조치사항</h2><p class="st" style="margin:0 0 8px">주소에서 가장 가까운 곳이 선착대로 골라집니다. 다르면 눌러서 바꾸고, 시각만 숫자 네 개로 치세요. 안 한 일은 ✕로 지우세요.</p><div class="chips" id="uns" style="margin:0 0 14px" role="group" aria-label="선착대"></div><p class="st" style="margin:0 0 6px">더 온 센터를 누르면 도착 줄, 거리, 위치도에 들어갑니다.</p><div class="chips" id="xns" style="margin:0 0 14px" role="group" aria-label="더 온 센터"></div><div id="acts"></div><div class="chips" id="add"></div></div>
 <div class="card"><h2>기상</h2><div class="g">
-<label>날씨<input id="sky" list="skys"><datalist id="skys"><option>맑음<option>구름많음<option>흐림<option>비<option>눈</datalist></label><label>기온(℃)<input id="temp" inputmode="text"></label>
+<div><label>날씨<select id="skyS" data-own="sky"><option value="">고르기<option>맑음<option>구름많음<option>흐림<option>비<option>눈<option value="*">직접 쓰기</select></label><input id="sky" aria-label="날씨 직접 쓰기" placeholder="예: 진눈깨비" hidden></div><label>기온(℃)<input id="temp" inputmode="text"></label>
 <label>습도(%)<input id="hum" inputmode="numeric"></label><label>풍속(m/s)<input id="wind" inputmode="decimal"></label>
-<label>풍향<select id="dir"><option value="">고르기<option>북<option>북동<option>동<option>남동<option>남<option>남서<option>서<option>북서</select></label><label>기상특보<input id="alert" list="als"><datalist id="als"><option>해당 없음<option>건조주의보<option>강풍주의보<option>한파주의보<option>대설주의보</datalist></label></div><p class="st" id="wst"></p></div>
+<label>풍향<select id="dir"><option value="">고르기<option>북<option>북동<option>동<option>남동<option>남<option>남서<option>서<option>북서</select></label><div><label>기상특보<select id="alertS" data-own="alert"><option value="">고르기<option>해당 없음<option>건조주의보<option>강풍주의보<option>한파주의보<option>대설주의보<option value="*">직접 쓰기</select></label><input id="alert" aria-label="기상특보 직접 쓰기" placeholder="예: 건조경보" hidden></div></div><p class="st" id="wst"></p></div>
 <div class="card"><h2>그 밖의 사항</h2><div class="g">
 <label>화재보험<input id="ins" placeholder="조사 중"></label><label>언론보도<input id="press" placeholder="해당 없음"></label>
 <label class="w">소방시설 작동<input id="fac" placeholder="소화기 사용"></label>

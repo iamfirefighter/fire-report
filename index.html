@@ -64,7 +64,9 @@ details{background:var(--bg);border-radius:16px;padding:16px;margin-bottom:12px}
 @media(min-width:1000px){main{grid-template-columns:500px minmax(0,1fr)}nav{display:none}#in{border-right:1px solid var(--navy2)}body #in,body #out{display:block!important}}
 #gd{display:inline-flex;align-items:center;height:44px;margin:4px 0 10px 8px;padding:0 14px;border:1px solid rgba(255,255,255,.3);border-radius:12px;color:#fff;font-weight:700;text-decoration:none;vertical-align:top}#hqb{vertical-align:top;display:inline-flex;align-items:center;gap:10px;height:44px;margin:4px 0 10px;padding:0 14px;border:1px solid rgba(255,255,255,.3);border-radius:12px;background:rgba(255,255,255,.1);color:#fff;font:inherit;font-weight:700;cursor:pointer}#hqb span{font-size:14px;font-weight:500;color:#ffd23e}
 #hqd{width:min(520px,calc(100vw - 32px));box-sizing:border-box;border:0;border-radius:20px;padding:22px;background:var(--bg);color:inherit}#hqd::backdrop{background:rgba(5,10,25,.7)}#hqd h2{margin:0 0 4px}#hqd p{margin:0 0 14px;color:var(--sub)}
+#otd{width:min(520px,calc(100vw - 32px));box-sizing:border-box;border:0;border-radius:20px;padding:22px;background:var(--bg);color:inherit}#otd::backdrop{background:rgba(5,10,25,.7)}#otd h2{margin:0 0 4px}#otd p{margin:0 0 14px;color:var(--sub)}
 #hql{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}#hql button,#hqx{height:52px;border-radius:12px;border:1px solid light-dark(#c9d2e3,#3c4a70);background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer}#hql [aria-pressed=true]{background:#0f2747;color:#fff;border-color:#0f2747}#hqx{width:100%;margin-top:14px}#hqx[hidden]{display:none}
+#otl{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}#otl button,#otx{height:52px;border-radius:12px;border:1px solid light-dark(#c9d2e3,#3c4a70);background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer}#otl [aria-pressed=true]{background:#0f2747;color:#fff;border-color:#0f2747}#otx{width:100%;margin-top:14px}#otx[hidden]{display:none}#otl button:first-child{grid-column:1/-1}#otf{display:flex;gap:8px;align-items:end;margin-top:16px}#otf label{flex:1;min-width:0}#otf button{height:48px;padding:0 18px;border:0;border-radius:12px;background:#0f2747;color:#fff;font:inherit;font-weight:700;cursor:pointer}
 </style></head><body data-v="in"><main>
 <section id="in">
 <h1>화재상황보고서</h1>
@@ -87,7 +89,7 @@ details{background:var(--bg);border-radius:16px;padding:16px;margin-bottom:12px}
 <label>인명피해<input id="hurt"></label><label>재산피해<input id="loss" placeholder="조사 중"></label></div></div>
 <div class="card"><h2>인원</h2><div class="cnt" id="ppl"></div>
 <h2>장비</h2><div class="cnt" id="veh"></div></div>
-<div class="card"><h2>조치사항</h2><p class="st" style="margin:0 0 8px">주소에서 가장 가까운 곳이 선착대로 골라집니다. 다르면 눌러서 바꾸고, 시각만 숫자 네 개로 치세요. 안 한 일은 ✕로 지우세요.</p><div class="chips" id="uns" style="margin:0 0 14px" role="group" aria-label="선착대"></div><p class="st" style="margin:0 0 6px">더 온 센터를 누르면 도착 줄, 거리, 위치도에 들어갑니다.</p><div class="chips" id="xns" style="margin:0 0 14px" role="group" aria-label="더 온 센터"></div><div id="acts"></div><div class="chips" id="add"></div></div>
+<div class="card"><h2>조치사항</h2><p class="st" style="margin:0 0 8px">주소에서 가장 가까운 곳이 선착대로 골라집니다. 다르면 눌러서 바꾸고, 시각만 숫자 네 개로 치세요. 안 한 일은 ✕로 지우세요.</p><div class="chips" id="uns" style="margin:0 0 14px" role="group" aria-label="선착대"></div><p class="st" style="margin:0 0 6px">더 온 센터를 누르면 도착 줄, 거리, 위치도에 들어갑니다. 다른 소방서나 중앙119구조본부는 + 다른 곳을 누르세요. 도착 줄에만 들어갑니다.</p><div class="chips" id="xns" style="margin:0 0 14px" role="group" aria-label="더 온 센터"></div><div id="acts"></div><div class="chips" id="add"></div></div>
 <div class="card"><h2>기상</h2><div class="g">
 <div><label>날씨<select id="skyS" data-own="sky"><option value="">고르기<option>맑음<option>구름많음<option>흐림<option>비<option>눈<option value="*">직접 쓰기</select></label><input id="sky" aria-label="날씨 직접 쓰기" placeholder="예: 진눈깨비" hidden></div><label>기온(℃)<input id="temp" inputmode="text"></label>
 <label>습도(%)<input id="hum" inputmode="numeric"></label><label>풍속(m/s)<input id="wind" inputmode="decimal"></label>
@@ -105,10 +107,11 @@ details{background:var(--bg);border-radius:16px;padding:16px;margin-bottom:12px}
 <details><summary>새로 쓰기</summary><p class="st">적은 내용은 이 휴대폰에만 임시로 저장됩니다. 보고서를 다 받았으면 지워 주세요.</p><button type="button" id="clr">모두 지우기</button></details>
 </section>
 <section id="out"><div id="pw"><div id="paper"></div></div></section>
-</main><dialog id="hqd" aria-labelledby="hqt"><h2 id="hqt">어느 소방서인가요?</h2><p>한 번 고르면 이 기기에 기억합니다.</p><div id="hql"></div><button type="button" id="hqx">닫기</button></dialog>
+</main><dialog id="otd" aria-labelledby="oth"><h2 id="oth">어디에서 왔나요?</h2><p>조치사항에 도착 줄이 들어갑니다. 시각만 치세요.</p><div id="otl"></div><form id="otf"><label for="ott">직접 쓰기<input id="ott" placeholder="예: 대전동부소방서 출동대" autocomplete="off"></label><button>넣기</button></form><button type="button" id="otx">닫기</button></dialog>
+<dialog id="hqd" aria-labelledby="hqt"><h2 id="hqt">어느 소방서인가요?</h2><p>한 번 고르면 이 기기에 기억합니다.</p><div id="hql"></div><button type="button" id="hqx">닫기</button></dialog>
 <dialog id="ed" aria-label="위치도 고치기"><header><h2>위치도 고치기</h2><button type="button" class="y" data-e="ok">완료</button></header>
 <div class="edv"><canvas id="edc"></canvas></div><p id="edh" aria-live="polite"></p>
 <div class="edg" id="edb"><button type="button" data-e="in">지도 크게</button><button type="button" data-e="outz">지도 작게</button><button type="button" data-e="iin">확대 사진 크게</button><button type="button" data-e="iout">확대 사진 작게</button><button type="button" data-e="fin">불꽃 크게</button><button type="button" data-e="fout">불꽃 작게</button><button type="button" data-e="pin">불난 곳 옮기기</button><button type="button" data-e="rst">처음대로</button></div>
 <div class="edg" id="edp" hidden><button type="button" class="y" data-e="set">여기로 정하기</button><button type="button" data-e="no">취소</button></div></dialog>
 <nav><button type="button" data-go="in">입력</button><button type="button" data-go="out">보고서</button></nav>
-<script src="jszip.min.js"></script><script src="app.js?v=33"></script></body></html>
+<script src="jszip.min.js"></script><script src="app.js?v=34"></script></body></html>

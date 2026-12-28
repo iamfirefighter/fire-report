@@ -44,7 +44,7 @@ const TPL = [
   ['신고접수', '신고접수 및 출동지령', /^신고접수/],
   ['상황전파', '유관기관 상황전파 및 현장대응단장 현장활동 안전유의 지시', /상황전파/],
   ['의소대 크로샷', '남·여 의소대 크로샷 발송', /크로샷/],
-  ['선착대 도착', '선착대 현장 도착 / 지휘권 선언 및 현장안전점검관 지정', { test: x => /^(?!.*지휘 현장).* 현장 도착/.test(x) && !xk({ x }) }],
+  ['선착대 도착', '선착대 현장 도착 / 지휘권 선언 및 현장안전점검관 지정', { test: x => /^(?!.*지휘 현장).* 현장 도착/.test(x) && !xk({ x }) && !isO(x) }],
   ['초진', '초진', /^초진/],
   ['완진', '완진', /^완진/],
   ['지휘팀 도착', HQ.n.slice(0, -3) + '지휘 현장 도착 / 지휘권 선언 및 현장안전점검관 재지정', /지휘 현장 도착/],
@@ -96,10 +96,12 @@ const showSt = () => $('stl').innerHTML = ST.map(s => `<div><label>${s.n}<input 
 const regOf = a => Array.isArray(HQ.reg) ? HQ.reg[HQ.reg[2].test(a || '') ? 1 : 0] : HQ.reg;
 // 더 온 센터: 조치사항에 "추부대 현장 도착"처럼 선착대가 아닌 센터의 도착 줄이 있으면 더 온 것으로 봄
 const xk = a => { const m = /^(\S+?)(?:출동)?대 현장 도착\s*$/.exec(a.x); return m && m[1] !== S.f.unit && ST.some(s => s.k === m[1]) ? m[1] : ''; };
+// 다른 소방서, 중앙119구조본부처럼 밖에서 온 곳의 "○○ 현장 도착" 줄. 우리 선착대나 지휘팀 도착으로 보지 않음
+const isO = x => { const m = /^(.+?) 현장 도착\s*$/.exec(x || ''); if (!m) return false; const q = m[1]; return Object.values(HQS).some(h => h !== HQ && q.startsWith(h.n)) || !(/^(선착대|지휘|출동대|소방대|○)/.test(q) || q.startsWith(HQ.n.slice(0, -3)) || ST.some(s => q.startsWith(s.k))); };
 const extras = () => ST.filter(s => S.a.some(a => xk(a) === s.k)).sort((a, b) => (S.km?.[a.k] || 999) - (S.km?.[b.k] || 999));
 const ukey = () => [unit()?.k || '', ...extras().map(s => s.k).sort()].join();
-const firstArr = () => { const L = S.a.filter(a => /현장 도착/.test(a.x) && !xk(a)); return L.find(a => !/지휘/.test(a.x.split(' 현장 도착')[0])) || null; };
-const cmdArr = () => S.a.find(a => /지휘.* 현장 도착/.test(a.x));
+const firstArr = () => { const L = S.a.filter(a => /현장 도착/.test(a.x) && !xk(a) && !isO(a.x)); return L.find(a => !/지휘/.test(a.x.split(' 현장 도착')[0])) || null; };
+const cmdArr = () => S.a.find(a => /지휘.* 현장 도착/.test(a.x) && !isO(a.x));
 const unit = () => ST.find(s => s.k === S.f.unit) || (firstArr() && ST.find(s => firstArr().x.split(' 현장 도착')[0].includes(s.k))) || null;
 let seq = 0, buildings = [];
 let PK = [];   // 장소 이름으로 찾았을 때 고를 곳들
@@ -414,11 +416,24 @@ function merge(on) {
     if (c) { c.x = c.x.replace(/점검관 지정$/, '점검관 재지정'); if (!tm(c.t)) { S.a = S.a.filter(q => q !== c); const e = S.a.findLastIndex(q => TPL[4][2].test(q.x) || TPL[5][2].test(q.x)); S.a.splice(e < 0 ? n + 1 : e + 1, 0, c); } }
   }
 }
+// 다른 곳: 조치사항에 도착 줄만 넣음 (거리와 위치도에는 안 들어감)
+const isArr = a => xk(a) || isO(a.x) || TPL[3][2].test(a.x) || (S.mg && a === cmdArr());
+const afterArr = () => { const i = S.a.findLastIndex(isArr); return i < 0 ? S.a.length : i + 1; };
+function showOt() {
+  const b = (x, t) => `<button type="button" data-ot="${x}" aria-pressed="${S.a.some(a => a.x === x + ' 현장 도착')}">${t}</button>`;
+  $('otl').innerHTML = b('중앙119구조본부', '중앙119구조본부') + Object.values(HQS).filter(h => h !== HQ).sort((a, b) => a.n.localeCompare(b.n, 'ko')).map(h => b(h.n + ' 출동대', h.n.slice(0, -3))).join('');
+  $('ott').value = ''; $('otd').showModal();
+}
+function addOt(q) {
+  q = q.replace(/\s+/g, ' ').replace(/\s*현장\s*도착\s*$/, '').trim(); if (!q) return $('ott').focus();
+  const x = q + ' 현장 도착'; let n = S.a.findIndex(a => a.x === x); if (n < 0) { n = afterArr(); S.a.splice(n, 0, { t: '', x }); }
+  $('otd').close(); acts(); draw(); reUnit(); $('acts').children[n].querySelector('input').focus();
+}
 function setUnit(k) { if (k) S.a = S.a.filter(a => xk(a) !== k); const a = S.a.find(a => TPL[3][2].test(a.x)); S.f.unit = k; if (a && k) a.x = a.x.replace(/^.*?(?= 현장 도착)/, k + '출동대'); merge(!!HQ.tg && k === MAIN); }
 function showQk() {
   const u = unit()?.k, L = byKm(); $('uns').innerHTML = [...L, ...ST.filter(s => !L.includes(s))].map(s => `<button type="button" data-un="${s.k}" aria-pressed="${s.k === u}">${s.k}대${S.km?.[s.k] ? `<small>${S.km[s.k].toFixed(1)}km</small>` : ''}</button>`).join('');
   const X = extras().map(s => s.k), R = [...L, ...ST.filter(s => !L.includes(s))].filter(s => s.k !== u && (!HQ.tg || s.k !== MAIN || X.includes(MAIN)));   // 금산은 지휘팀과 늘 같이 다녀서 버튼에서 뺌 (이미 적힌 줄이 있으면 지울 수 있게 보임)
-  $('xns').innerHTML = R.map(s => `<button type="button" data-xn="${s.k}" aria-pressed="${X.includes(s.k)}">${X.includes(s.k) ? '' : '+ '}${s.k}대</button>`).join('') + (X.length < R.length ? '<button type="button" data-xn="*">모두</button>' : '');
+  $('xns').innerHTML = R.map(s => `<button type="button" data-xn="${s.k}" aria-pressed="${X.includes(s.k)}">${X.includes(s.k) ? '' : '+ '}${s.k}대</button>`).join('') + (X.length < R.length ? '<button type="button" data-xn="*">모두</button>' : '') + '<button type="button" data-oa="">+ 다른 곳</button>';
   $('add').innerHTML = TPL.map((q, i) => S.a.some(a => q[2].test(a.x)) || (i === 3 && S.mg && cmdArr()) ? '' : `<button type="button" data-q="${i}">+ ${q[0]}</button>`).join('') + (isF() && !S.a.some(a => /산림재난대응단/.test(a.x)) ? '<button type="button" data-q="forest">+ 산림재난대응단</button>' : '') + '<button type="button" data-q="new">+ 줄 추가</button>';
 }
 const acts = () => { $('acts').innerHTML = S.a.map((a, i) => `<div class="act"><input data-a="${i},t" value="${E(a.t)}" class="${tm(a.t) ? '' : 'need'}" placeholder="시각" inputmode="numeric" aria-label="시각"><textarea rows="1" data-a="${i},x" aria-label="내용">${E(a.x)}</textarea><button type="button" data-del="${i}" aria-label="줄 지우기">✕</button></div>`).join(''); showQk(); };
@@ -527,9 +542,11 @@ document.addEventListener('click', e => {
   if (D.s) { const [k, i, n] = D.s.split(','); S[k][i] = Math.max(0, S[k][i] + +n); draw(); }
   if (D.xn) {   // 더 온 센터를 넣거나 뺌
     const X = extras().map(s => s.k), k = D.xn, add = k === '*' ? [...$('xns').querySelectorAll('[data-xn]')].map(b => b.dataset.xn).filter(q => q !== '*' && !X.includes(q)) : X.includes(k) ? [] : [k];
-    if (add.length) { let n = S.a.length; const near = a => xk(a) || TPL[3][2].test(a.x) || (S.mg && a === cmdArr()); S.a.forEach((a, i) => { if (near(a)) n = i + 1; }); if (!S.a.some(near)) n = S.a.length; S.a.splice(n, 0, ...add.map(q => ({ t: '', x: q + '출동대 현장 도착' }))); } else S.a = S.a.filter(a => xk(a) !== k);
+    if (add.length) { S.a.splice(afterArr(), 0, ...add.map(q => ({ t: '', x: q + '출동대 현장 도착' }))); } else S.a = S.a.filter(a => xk(a) !== k);
     acts(); draw(); reUnit();
   }
+  if (D.oa !== undefined) showOt();
+  if (D.ot) addOt(D.ot);
   if (D.un) { S.uMan = true; setUnit(D.un); form(); reUnit(); }
   if (D.q === 'forest') { addForest(); acts(); draw(); return; }
   if (D.q) {   // 지웠던 줄은 원래 자리에 다시 넣고 시각 칸으로
@@ -573,6 +590,7 @@ $('acts').addEventListener('keydown', e => { if (e.key !== 'Enter' || e.isCompos
   $('hql').onclick = e => { const k = e.target.dataset.hq; if (!k) return; if (k === hqId) return $('hqd').close(); keep(); hqId = k; try { localStorage.setItem('report_hq', k); } catch (x) {} if (k === HK) $('hqd').close(); else location.reload(); };
   if (!HQS[hqId]) { hqId = ''; show(); }
 }
+$('otx').onclick = () => $('otd').close(); $('otf').onsubmit = e => { e.preventDefault(); addOt($('ott').value); };
 // ---------- 시작 ----------
 (async () => {
   try { const d = JSON.parse(localStorage.getItem(KEY('report_draft')) || 'null'); if (d?.v?.length === 7) d.v.splice(3, 0, 0, 0);   // 사다리, 굴절이 없던 때 적어 둔 것

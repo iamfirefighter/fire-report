@@ -1,4 +1,4 @@
-// 화재 보고서 앱. 카톡 내용은 이 휴대폰 안에서만 읽고 어디로도 보내지 않음
+// 화재상황보고서 앱. 카톡 내용은 이 휴대폰 안에서만 읽고 어디로도 보내지 않음
 const KAKAO_KEY = '2e312668c20f308bb346d95aba4d13ec';
 const API = 'https://fire-report.misty-mode-cd77.workers.dev';                          // 거리, 기상, 건축물대장 서버(이 앱 전용 워커). 워커 이름이 다르면 여기만 바꾸기
 const TILE = 'https://mxm4qpy3brd0bl1f.cx7.lambda-web.ap-northeast-2.on.aws/';          // 브이월드 위성사진 서버
@@ -16,7 +16,7 @@ const HQ = HQS.geumsan, ST = HQ.st, MAIN = ST[0].k;
 const $ = i => document.getElementById(i), E = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const NEED = { date: '신고 날짜', t0: '신고 시각', calls: '신고 건수', kind: '사고 종류', addr: '주소', target: '대상', bld: '건물구조', own: '소유자', occ: '점유자', cause: '원인', sum: '사고개요', hurt: '인명피해', loss: '재산피해', sky: '날씨', temp: '기온', hum: '습도', wind: '풍속', dir: '풍향', alert: '기상특보', ins: '화재보험', press: '언론보도', fac: '소방시설', writer: '작성자', boss: '보고책임자' };
 const F = [...Object.keys(NEED), 'road', 'km1', 'km2', 'unit', 'rdate'];
-const PP = ['소방', '의소대', '경찰', '한전'], VV = ['지휘/조사', '펌프', '탱크', '구조', '구급', '경찰', '한전'];
+const PP = ['소방', '의소대', '경찰', '한전', '기타'], VV = ['지휘/조사', '펌프', '탱크', '구조', '구급', '경찰', '한전'];
 const p2 = n => String(n).padStart(2, '0');
 const local = d => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
 const fresh = () => ({ f: { date: local(new Date()), rdate: local(new Date()) + 'T' + p2(new Date().getHours()) + ':' + p2(new Date().getMinutes()), unit: '' }, p: PP.map(() => 0), v: VV.map(() => 0), a: [{ t: '', x: '신고접수 및 출동지령' }], pos: null, res: null });
@@ -374,7 +374,7 @@ $('acts').addEventListener('focusout', e => { if (e.relatedTarget && $('acts').c
 
 // ---------- 시작 ----------
 (async () => {
-  try { const d = JSON.parse(localStorage.getItem('report_draft') || 'null'); if (d?.f) S = { ...fresh(), ...d }; } catch (e) {}
+  try { const d = JSON.parse(localStorage.getItem('report_draft') || 'null'); if (d?.f) S = { ...fresh(), ...d, p: PP.map((_, i) => d.p?.[i] || 0), v: VV.map((_, i) => d.v?.[i] || 0) }; } catch (e) {}
   form(); go('in'); showSt(); if (S.pos) { makeMap(); } stations().then(() => { if (S.pos && !mapB) makeMap(); }).catch(() => {});
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
   if (new URLSearchParams(location.search).get('shared')) {   // 카톡 공유 목록에서 이 앱을 골랐을 때

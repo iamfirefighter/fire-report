@@ -1,104 +1,98 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>화재 보고서</title><meta name="theme-color" content="#c4121a"><meta name="robots" content="noindex">
+<title>화재상황보고서</title><meta name="theme-color" content="#0a1128"><meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#17181a);--ink:light-dark(#17181a,#f2f1ee);--sub:light-dark(#565b62,#b5b8bd);--line:light-dark(#8d929a,#70757c);--soft:light-dark(#f3f2ef,#232528);--red:light-dark(#c4121a,#e2353c);--need:light-dark(#ffe98a,#6b5600)}
+:root{color-scheme:light dark;--navy:#0a1128;--navy2:#1c2747;--bg:light-dark(#fff,#18213d);--field:light-dark(#f4f6fb,#0f1730);--ink:light-dark(#14213a,#eef1f8);--sub:light-dark(#55617a,#b4bdd2);--line:light-dark(#cdd5e3,#46527a);--soft:light-dark(#e8ecf4,#2a3558);--red:light-dark(#bb2d22,#ff9d92);--act:#ef9f27;--on:#2b1700;--need:light-dark(#ffe98a,#6b5600)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;padding-top:env(safe-area-inset-top,0);background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans KR",sans-serif;display:flex;flex-direction:column;overflow:hidden}
+body{margin:0;padding-top:env(safe-area-inset-top,0);background:var(--navy);color:var(--ink);font:16px/1.5 "Noto Sans KR",sans-serif;display:flex;flex-direction:column;overflow:hidden}
 main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr)}
-#in,#out{overflow-y:auto;padding:20px 16px 32px}
-#out{background:var(--soft)}
+#in,#out{overflow-y:auto;padding:18px 12px 28px;background:var(--navy)}
+.card{background:var(--bg);border-radius:16px;padding:18px 16px;margin-bottom:12px}
 body[data-v=in] #out,body[data-v=out] #in{display:none}
-nav{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0)}
-nav button{border:0;border-radius:0;background:var(--bg);height:56px;font-weight:700}
-nav button[aria-pressed=true]{background:var(--red);color:#fff}
-h1{font-size:32px;line-height:1.1;margin:0 0 6px;font-weight:900}
-h2{font-size:20px;margin:32px 0 10px;font-weight:900}
+nav{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:var(--navy);border-top:1px solid var(--navy2);padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))}
+nav button{height:56px;border:1px solid #6b7799;border-radius:12px;background:var(--navy2);color:#fff;font-size:17px;font-weight:700}
+nav button[aria-pressed=true]{background:var(--act);border-color:var(--act);color:var(--on)}
+h1{font-size:30px;line-height:1.15;margin:0 0 6px;font-weight:900;color:#fff}
+h2{font-size:20px;margin:0 0 12px;font-weight:900}.cnt+h2{margin-top:26px}
+h1+p{color:#c5cde0;margin:0 4px 16px 0}
 p{margin:0 0 12px;color:var(--sub);font-size:15px}
 label{display:block;font-weight:500;font-size:15px}
 .g{display:grid;grid-template-columns:1fr 1fr;gap:12px}.g .w{grid-column:1/-1}
-input,select,textarea{display:block;width:100%;height:46px;margin-top:3px;padding:0 11px;font:16px "Noto Sans KR",sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:5px}
+input,select,textarea{display:block;width:100%;height:48px;margin-top:4px;padding:0 11px;font:16px "Noto Sans KR",sans-serif;color:var(--ink);background:var(--field);border:1.5px solid var(--line);border-radius:10px}
 textarea{height:auto;padding:10px 11px;line-height:1.5;resize:vertical}
 .need{background:var(--need)}
-button{font:500 16px "Noto Sans KR",sans-serif;height:46px;padding:0 14px;border:1.5px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink);cursor:pointer}
-button.go{background:var(--red);border-color:var(--red);color:#fff;font-weight:700;width:100%;margin-top:10px}
-:focus-visible{outline:3px solid #2452ff;outline-offset:1px}
+button{font:500 16px "Noto Sans KR",sans-serif;height:48px;padding:0 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);cursor:pointer}
+button.go{height:54px;font-size:17px;border-radius:12px;background:var(--act);border-color:var(--act);color:var(--on);font-weight:700;width:100%;margin-top:10px}
+:focus-visible{outline:3px solid #5b8dff;outline-offset:1px}
 #res{margin:12px 0 0;padding:0;list-style:none;font-size:15px}
 #res li{padding:7px 0;border-bottom:1px solid var(--soft)}#res b{color:var(--red)}
 .cnt{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px 14px}
 .cnt>div>span{font-size:15px;font-weight:500}.step{display:grid;grid-template-columns:46px 1fr 46px;margin-top:3px}
 .step button{padding:0;font-size:22px}.step input{margin:0;text-align:center;border-inline:0;border-radius:0;padding:0}
-.step button:first-child{border-radius:5px 0 0 5px}.step button:last-child{border-radius:0 5px 5px 0}
+.step button:first-child{border-radius:10px 0 0 10px}.step button:last-child{border-radius:0 10px 10px 0}
 .act{display:grid;grid-template-columns:76px 1fr 46px;gap:6px;margin-bottom:8px}.act input{margin:0}.act button{padding:0}
 .act input:first-child{padding:0;text-align:center}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 #pw{overflow-x:auto}
-#paper{min-width:640px;max-width:860px;margin:auto;background:#fff;color:#111;color-scheme:light;padding:26px 28px;font-size:14px;line-height:1.75}
+#paper{border-radius:6px;min-width:640px;max-width:860px;margin:auto;background:#fff;color:#111;color-scheme:light;padding:26px 28px;font-size:14px;line-height:1.75}
 #paper table{width:100%;border-collapse:collapse}#paper td{border:1px solid #333;padding:4px 7px;vertical-align:middle}
 #paper h3{text-align:center;font-size:21px;margin:4px 0}#paper h4{font-size:15px;margin:12px 0 2px}#paper .c{text-align:center}
 #paper .i{padding-left:14px}#paper .n{padding-left:30px;font-size:13px}
 #paper button{height:auto;padding:0 10px;font:inherit;line-height:1.5;color:#111;background:#ffe45c;border:0;border-radius:3px}
 #paper .mp{display:block;width:100%;height:auto}#paper .ph{display:grid;grid-template-columns:1fr 1fr;border:1px solid #333}
 #paper .ph div{aspect-ratio:24/15;display:grid;place-items:center;overflow:hidden}#paper .ph div:nth-child(even){border-left:1px solid #333}#paper img{width:100%;height:100%;object-fit:cover;display:block}
-.msg{max-height:260px;overflow-y:auto;border:1.5px solid var(--line);border-radius:5px;margin-top:10px;font-size:15px}.msg label{display:flex;gap:10px;padding:9px 11px;border-bottom:1px solid var(--soft);font-weight:400}.msg input{width:20px;height:20px;margin:1px 0 0;flex:none}.msg b{flex:none;font-weight:700}
+.msg{max-height:260px;overflow-y:auto;border:1.5px solid var(--line);border-radius:10px;margin-top:10px;font-size:15px}.msg label{display:flex;gap:10px;padding:9px 11px;border-bottom:1px solid var(--soft);font-weight:400}.msg input{width:20px;height:20px;margin:1px 0 0;flex:none}.msg b{flex:none;font-weight:700}
 .st{font-size:14px;color:var(--sub);margin:6px 0 0}.st.bad{color:var(--red);font-weight:700}
-.file{display:grid;place-items:center;height:52px;border:1.5px solid var(--red);border-radius:5px;color:var(--red);font-weight:700;cursor:pointer}.file input{position:absolute;opacity:0;width:1px;height:1px}.file:focus-within{outline:3px solid #2452ff}
-details{margin-top:32px}summary{font-size:20px;font-weight:900;cursor:pointer}#stl>div{margin-top:12px}
+.file{display:grid;place-items:center;height:54px;border-radius:12px;background:light-dark(#0f2747,#33447a);color:#fff;font-weight:700;cursor:pointer}.file input{position:absolute;opacity:0;width:1px;height:1px}.file:focus-within{outline:3px solid #5b8dff}
+details{background:var(--bg);border-radius:16px;padding:16px;margin-bottom:12px}summary{font-size:20px;font-weight:900;cursor:pointer}#stl>div{margin-top:12px}
 .pre{white-space:pre-wrap}
-@media(min-width:1000px){main{grid-template-columns:440px minmax(0,1fr)}nav{display:none}body #in,body #out{display:block!important}}
+@media(min-width:1000px){main{grid-template-columns:440px minmax(0,1fr)}nav{display:none}#in{border-right:1px solid var(--navy2)}body #in,body #out{display:block!important}}
 </style></head><body data-v="in"><main>
 <section id="in">
-<h1>화재 보고서</h1>
+<h1>화재상황보고서</h1>
 <p>상황이 끝난 뒤 신고 날짜와 시각을 넣고 카톡을 불러오세요. 노란 칸만 직접 채우면 됩니다.</p>
-<div class="g"><label>신고 날짜<input id="date" type="date"></label><label>신고 시각<input id="t0" inputmode="numeric" placeholder="1130"></label></div>
-<h2>카톡</h2>
+<div class="card"><h2>신고</h2><div class="g"><label>신고 날짜<input id="date" type="date"></label><label>신고 시각<input id="t0" inputmode="numeric" placeholder="1130"></label></div></div>
+<div class="card"><h2>카톡</h2>
 <label class="file">카톡 파일 열기<input id="kf" type="file" accept=".txt,text/plain"></label>
 <div id="rng" hidden><div class="g" style="margin-top:12px"><label>끝 시각<input id="t9" inputmode="numeric" placeholder="1415"></label><label>골라낸 메시지<input id="cnt" readonly></label></div>
 <p class="st">다른 사고 메시지는 체크를 빼 주세요.</p><div class="msg" id="msgs"></div></div>
 <label for="chat" style="margin-top:14px">또는 복사한 내용 붙여넣기</label><textarea id="chat" rows="4"></textarea>
 <button class="go" id="fill" type="button">보고서에 채우기</button>
-<ul id="res" aria-live="polite"></ul>
-
-<h2>장소</h2><div class="g">
+<ul id="res" aria-live="polite"></ul></div>
+<div class="card"><h2>장소</h2><div class="g">
 <label>신고 건수<input id="calls" inputmode="numeric"></label><label>사고 종류<input id="kind" list="kinds"><datalist id="kinds"><option>창고화재<option>주택화재<option>공장화재<option>차량화재<option>비닐하우스화재<option>산불<option>기타화재</datalist></label>
 <label class="w">주소<input id="addr" placeholder="금산군 진산면 ..."></label></div>
 <button class="go" id="find" type="button">주소로 거리, 위치도, 기상, 건물 찾기</button><p class="st" id="ast" aria-live="polite"></p>
 <div class="g" style="margin-top:12px"><label class="w">도로명 주소<input id="road"></label>
-<label>선착대<select id="unit"></select></label><label>선착대 거리(km)<input id="km1" inputmode="decimal"></label><label>지휘팀 거리(km)<input id="km2" inputmode="decimal"></label></div>
-
-<h2>대상과 피해</h2><div class="g">
+<label>선착대<select id="unit"></select></label><label>선착대 거리(km)<input id="km1" inputmode="decimal"></label><label>지휘팀 거리(km)<input id="km2" inputmode="decimal"></label></div></div>
+<div class="card"><h2>대상과 피해</h2><div class="g">
 <label class="w">대상<input id="target" placeholder="김00 저온창고"></label>
 <label class="w" id="bpw" hidden>건축물대장에서 고르기<select id="bp"></select></label>
 <label class="w">건물구조<input id="bld" placeholder="샌드위치패널조 1동, 지상1층, 연면적 00㎡"></label>
 <label>소유자<input id="own" placeholder="김00(남, 00년생)"></label><label>점유자<input id="occ" placeholder="김00(여, 00년생)"></label>
 <label class="w">원인<input id="cause" list="causes" placeholder="조사 중"><datalist id="causes"><option>조사 중<option>전기적 요인(추정)<option>기계적 요인 – 과열, 과부하(추정)<option>부주의(추정)<option>원인 미상</datalist></label>
 <label class="w">사고개요<textarea id="sum" rows="4"></textarea></label><div class="w"><button type="button" id="mk">아는 내용으로 초안 쓰기</button></div>
-<label>인명피해<input id="hurt"></label><label>재산피해<input id="loss" placeholder="조사 중"></label></div>
-
-<h2>인원</h2><div class="cnt" id="ppl"></div>
-<h2>장비</h2><div class="cnt" id="veh"></div>
-<h2>조치사항</h2><div id="acts"></div><div class="chips" id="add"></div>
-
-<h2>기상</h2><div class="g">
+<label>인명피해<input id="hurt"></label><label>재산피해<input id="loss" placeholder="조사 중"></label></div></div>
+<div class="card"><h2>인원</h2><div class="cnt" id="ppl"></div>
+<h2>장비</h2><div class="cnt" id="veh"></div></div>
+<div class="card"><h2>조치사항</h2><div id="acts"></div><div class="chips" id="add"></div></div>
+<div class="card"><h2>기상</h2><div class="g">
 <label>날씨<input id="sky" list="skys"><datalist id="skys"><option>맑음<option>구름많음<option>흐림<option>비<option>눈</datalist></label><label>기온(℃)<input id="temp" inputmode="text"></label>
 <label>습도(%)<input id="hum" inputmode="numeric"></label><label>풍속(m/s)<input id="wind" inputmode="decimal"></label>
-<label>풍향<select id="dir"><option value="">고르기<option>북<option>북동<option>동<option>남동<option>남<option>남서<option>서<option>북서</select></label><label>기상특보<input id="alert" list="als"><datalist id="als"><option>해당 없음<option>건조주의보<option>강풍주의보<option>한파주의보<option>대설주의보</datalist></label></div><p class="st" id="wst"></p>
-
-<h2>그 밖의 사항</h2><div class="g">
+<label>풍향<select id="dir"><option value="">고르기<option>북<option>북동<option>동<option>남동<option>남<option>남서<option>서<option>북서</select></label><label>기상특보<input id="alert" list="als"><datalist id="als"><option>해당 없음<option>건조주의보<option>강풍주의보<option>한파주의보<option>대설주의보</datalist></label></div><p class="st" id="wst"></p></div>
+<div class="card"><h2>그 밖의 사항</h2><div class="g">
 <label>화재보험<input id="ins" placeholder="조사 중"></label><label>언론보도<input id="press" placeholder="해당 없음"></label>
 <label class="w">소방시설 작동<input id="fac" placeholder="소화기 사용"></label>
 <label class="w">보고 일시<input id="rdate" type="datetime-local"></label>
-<label>작성자<input id="writer" autocomplete="off"></label><label>보고책임자<input id="boss" autocomplete="off"></label></div>
-
-<h2>사진</h2><label class="file" id="pics" tabindex="-1">현장사진 고르기<input id="pf" type="file" accept="image/*" multiple></label>
+<label>작성자<input id="writer" autocomplete="off"></label><label>보고책임자<input id="boss" autocomplete="off"></label></div></div>
+<div class="card"><h2>사진</h2><label class="file" id="pics" tabindex="-1">현장사진 고르기<input id="pf" type="file" accept="image/*" multiple></label>
 <div class="chips" id="pl"></div>
 <label style="margin-top:14px">위치도를 직접 넣을 때만<input id="mf" type="file" accept="image/*" style="padding:8px"></label>
-<button class="go" id="save" type="button">한글 파일 받기</button><p class="st" id="sst" aria-live="polite"></p>
-
+<button class="go" id="save" type="button">한글 파일 받기</button><p class="st" id="sst" aria-live="polite"></p></div>
 <details><summary>소방서와 센터 위치</summary><p class="st">카카오에서 이름으로 찾은 주소입니다. 틀리면 주소를 고쳐 주세요. 한 번만 확인하면 됩니다.</p><div id="stl"></div></details>
 <details><summary>새로 쓰기</summary><p class="st">적은 내용은 이 휴대폰에만 임시로 저장됩니다. 보고서를 다 받았으면 지워 주세요.</p><button type="button" id="clr">모두 지우기</button></details>
 </section>

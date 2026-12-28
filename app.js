@@ -701,23 +701,65 @@ const koKey = w => {
 let okH = null;   // 보통 쓰는 한글 2350자. 여기에 없는 글자(홪, 쟣 등)는 잘못 친 것으로 봄
 const odd = c => { if (!okH) { try { const b = []; for (let a = 0xB0; a <= 0xC8; a++) for (let z = 0xA1; z <= 0xFE; z++) b.push(a, z); okH = new Set(new TextDecoder('euc-kr').decode(new Uint8Array(b))); } catch (e) { okH = new Set(); } } return okH.size > 2000 && !okH.has(c) && c !== '찟'; };
 // [자리, 길이, 고친 말]. 고친 말이 없으면 표시만 함
-function typos(t) {
+// 띄어쓰기 단어장. DA: 뒤에 하다/되다가 붙는 말, DN: 그 밖의 이름, DJ: 붙여 쓴 채로 두는 말
+const DA = new Set('확인 발견 발생 신고 구조 구급 이송 진압 진화 투입 사용 요청 통제 실시 추락 인계 대피 조치 도착 출동 완료 처치 접수 전파 지시 지정 재지정 선언 활동 작업 이동 주행 운전 정차 주차 대기 수색 보행 등산 하산 취침 조사 치료 측정 고립 충돌 추돌 전도 전복 낙상 실족 익수 침수 붕괴 폭발 누출 연소 확대 전소 소실 파손 훼손 절단 골절 출혈 호소 의심 추정 판단 시도 제거 개방 파괴 차단 배연 주수 방수 살수 급수 지원 협조 협의 보고 연락 통보 안내 설명 진술 목격 접촉 평가 시행 유보 중단 재개 유지 관리 점검 정리 철수 귀소 복귀 배치 편성 동원 설치 작동 미작동 가동 해제 고정 결박 인양 견인 운반 하차 승차 탑승 동승 후송 전원 입원 퇴원 사망 부상 생존 회복 상실 소생 호흡 흡입 투여 주입 압박 지혈 세척 감시 경계 우회 진입 접근 탈출 탐색 검색 인명검색 구출 보호 격리 인솔 유도 요구 거부 동의 서명 기록 작성 촬영 종료 시작 시동 과열 합선 단락 발화 착화 점화 소각 취급 부주의 방치 조리 용접 절단 벌목 예초 정비 수리 공사 철거 이용 물놀이 수영 낚시 산행 채취 음주 졸음 이탈 침범 역주행 신호위반 미끄러짐 비철 잔화정리 응급처치 안전조치 초기진화 자체진화 인명대피 환자이송 교통통제 현장활동 상황전파 신고접수 출동요청 출동지령 화재조사 화재진압 연소확대 연소방지 심폐소생 구조완료 이송완료 진압완료 병원이송 자택이송 현장지휘 의료지도 지휘 유입 유출 배출 회수 확보 예상 예정 필요 가능 불가 불가능 관찰 재출동 추가 변경 통화 문의 상담 권고 조정 처리 분리 해체 결정 임무 수행'.split(' '));
+const DN = new Set('현장 화재 사고 상황 신고자 신고인 환자 구조대상자 요구조자 부상자 사망자 사상자 운전자 동승자 탑승자 보행자 등산객 작업자 목격자 관계자 관계인 거주자 소유자 점유자 보호자 가족 부모 자녀 아들 배우자 남편 아내 친구 동료 일행 주민 이웃 직원 경찰 경찰관 군청 시청 도청 한전 병원 응급실 구급대 구조대 소방대 진압대 지휘팀 선착대 후착대 출동대 의소대 의용소방대 소방서 소방관 대원 구급대원 구조대원 구급차 구조차 펌프차 물탱크차 사다리차 굴절차 지휘차 소방차 헬기 소방헬기 닥터헬기 차량 승용차 화물차 트럭 버스 승합차 오토바이 이륜차 자전거 경운기 트랙터 굴착기 지게차 농기계 전동차 건물 주택 단독주택 공동주택 아파트 빌라 상가 공장 창고 축사 비닐하우스 컨테이너 사무실 식당 주방 거실 안방 화장실 욕실 계단 복도 옥상 옥탑 지하 지상 지붕 외벽 내벽 벽면 천장 천정 바닥 출입문 현관 현관문 창문 방화문 승강기 엘리베이터 보일러실 전기실 기계실 주차장 도로 고속도로 국도 지방도 갓길 차로 차선 중앙선 교차로 횡단보도 터널 교량 다리 교각 하천 저수지 계곡 호수 바다 해변 수심 제방 농로 임야 야산 산림 등산로 정상 능선 절벽 비탈길 논두렁 농수로 배수로 맨홀 우물 정화조 불꽃 화염 연기 불씨 잔불 잔화 화원 화점 담뱃불 담배꽁초 쓰레기 가스 가스레인지 도시가스 부탄가스 전기 전선 배선 콘센트 멀티탭 분전반 배전반 차단기 전기장판 전기히터 난로 화목보일러 보일러 에어컨 실외기 냉장고 세탁기 배터리 리튬배터리 기름 휘발유 경유 등유 식용유 유류 위험물 유해물질 화학물질 소화기 소화전 옥내소화전 옥외소화전 스프링클러 감지기 경보기 단독경보형감지기 자동화재탐지설비 비상벨 완강기 유도등 소방시설 호스 관창 들것 로프 구명환 구명조끼 구명보트 유압장비 유압스프레더 장비 인원 의식 호흡 맥박 혈압 체온 산소포화도 활력징후 심전도 심정지 심폐소생술 제세동 제세동기 통증 두통 흉통 복통 요통 어지러움 구토 경련 마비 발열 오한 저혈당 저체온증 열사병 화상 찰과상 열상 타박상 골절상 자상 창상 외상 출혈량 머리 이마 얼굴 가슴 복부 허리 척추 경추 골반 어깨 손목 손가락 발목 발가락 무릎 다리 허벅지 종아리 양손 왼쪽 오른쪽 좌측 우측 전방 후방 측면 정면 전면 후면 내부 외부 상부 하부 상단 하단 중앙 입구 출구 부근 인근 근처 주변 일대 지점 방향 방면 장소 위치 주소 시각 시간 원인 결과 상태 경위 내용 사항 이상 피해 인명피해 재산피해 인적사항 개요 당시 직후 직전 도중 최초 추가 유관기관 관계기관 응급의료센터 보건소 현장대응단 현장대응단장 현장안전점검관 지휘권 상황실 종합상황실 산림재난대응단 활동 안전 산소 산소마스크 기도 정맥로 부목 경추보호대 척추고정판 지혈대 붕대 거즈 약물 농약 음독 벌집 멧돼지 고양이 말벌 벌쏘임 여부 유무 정도 이유 목적 신원 연락처 나이 이름 구간 구역 사이 이후 이전 이내 열쇠 산책로 물 불 문 벽 산 태풍 호우 강풍 낙뢰 폭설 결빙 빙판길 눈길 빗길 안개 시야 신체 남성 여성 남자 여자 노인 어린이 학생 외국인 성인 영아 유아 임산부 치매 지병 고혈압 당뇨 뇌졸중 심근경색 처음 마지막 이용객 손님 업주 사장 인부 근로자 노동자 일부 전체 전부 다수 자택 본인 스스로 도움 물건 물품 집기 집기류 가재도구 가구 침대 이불 옷가지 비닐 플라스틱 목재 합판 샌드위치패널 판넬 철골 철근콘크리트 벽돌 구조물 적재물 낙하물 나무 가지 바위 토사 낙석 언론 보도 언론보도 화재보험 기상 특보 기상특보 온도 습도 풍향 풍속 오전 오후 새벽 저녁 야간 주간 사람 물체 상대방 상대차량 길 냄새 냄비 음식 음식물 전기난로 연통 불길 불티 어머니 아버지 할머니 할아버지 동생 아이 의사 휴대폰 텔레비전 건물주 집주인 열화상카메라 공기호흡기 무전기 물탱크 사다리 안전모 마스크 폭포 전망대 쉼터 이정표 표지판 호이스트 개활지 소방용수조사 지리조사 화재안전조사 옆집 뒷집 앞집'.split(' '));
+const DJ = new Set('신고접수 출동지령 출동요청 상황전파 현장활동 현장지휘 안전유의 안전조치 응급처치 구조완료 병원이송 병원이송완료 이송완료 상황종료 진압완료 화재진압 화재조사 화재원인 사고원인 사고개요 피해상황 동원상황 상황보고 상황보고서 사고상황 화재상황 교통사고 산악사고 수난사고 승강기사고 추락사고 끼임사고 안전사고 고립사고 전도사고 추돌사고 충돌사고 폭발사고 창고화재 주택화재 공장화재 차량화재 축사화재 비닐하우스화재 기타화재 산불화재 발생개요 신체훼손 심정지유보 병원도착 출동인원 동원인원 동원장비 소방장비 소방차량 소방인력 구조인원 구조장비 구급활동 구조활동 진압활동 진화작업 구조작업 수색작업 복구작업 벌목작업 용접작업 인명검색 인명구조 인명대피 교통통제 연소확대 연소방지 초기진화 자체진화 의료지도 이송병원 이송구급대 환자이송 사고차량 피해차량 가해차량 지휘차량 구급차량 전기합선 전기공사 담배꽁초 지하주차장 지상주차장 운전부주의 차량운전자 의식상실 의식저하 의식장애 호흡곤란 호흡정지 산소투여 기도확보 기도유지 활력징후측정 정맥로확보 현장도착시각 신고시각 신고시간 도착시간 도착시각 발생시간 발생시각 출동시간 출동시각 신고내용 출동차량 전기차량 화물차량 승용차량 안전관리 안전점검 안전관리자 시설관리 관리사무소 관리실 작업현장 사고현장 화재현장 공사현장 공사장 작업장 사고지점 사고장소 화재장소 사고당시 화재당시 현장상황 현장사진 도로통제 차량통제 접근통제 정상작동 이상유무 작동유무 인명피해 부상정도 구조상황 구조대장 구급대장 소방서장 안전센터 지역대 산림청 산림과 재산피해 조치사항 건물구조 접수시간 상황보고서 사고상황보고서 화재상황보고서 구조상황보고서 구급상황보고서 낙상사고 접촉사고 다수사상자 소방시설설치 가스보일러 기름보일러 개인 개개인 구조조정 남자친구 여자친구 도중하차 바다낚시 바로바로 밭머리 보호관찰 보호조치 새벽같이 우물우물 우회전 좌회전 음주운전 졸음운전 전원주택 정면충돌 측면충돌 후면추돌 지하상가 화재경보기 가지가지 빠짐없이 불가피해 결정전 탐색전 평가전 가스등 전기전도 금산분리 주변머리 저녁내 조리개 필요시 현장안전 현장조치'.split(' '));
+const DX = '있음 있어 있고 있으나 있으며 있었음 있었으나 있다 있습니다 있던 있는 있을 없음 없어 없고 없이 없으나 없으며 없었음 없었으나 없다 없습니다 없던 없는 없을 인한 인해 인하여 위한 위해 위하여 대한 대해 대하여 관한 의한 의해 의하여 따른 따라 통해 통하여 함께 모두 다시 바로 즉시 계속 이미 같이 먼저 직접 크게 심하게 급히 빠진 빠져 빠짐 넘어진 넘어져 넘어짐 쓰러진 쓰러져 쓰러짐 떨어진 떨어져 떨어짐 끼인 끼어 끼임 끼여 갇힌 갇혀 갇힘 다친 다쳐 다침 깔린 깔려 깔림 물린 물려 물림 쏘인 쏘여 쏘임 보이는 보이고 보임 보여 옮긴 옮겨 옮김 들어간 들어가 나온 나와 나옴 나는 타는 불타는 걸려 걸린 막힌 막혀 부딪힌 부딪혀 부딪힘 미끄러진 미끄러져 않은 않는 않고 않아 않음 않았음 못한 못하고 못함 입음 입은 입어 입고 마신 마셔 마심 번진 번져 번짐 꺼진 꺼짐 꺼져 잃은 잃고 잃어 올라간 올라가 내려온 내려와 내려가 누워 앉아 숨진 숨져 열어 열고 열린 닫힌 잠긴 잠겨 찾아 찾음 묶인 묶여 빠졌음 넘어졌음 쓰러졌음 떨어졌음 다쳤음 갇혔음 입었음 받은 받던 검은 휩쓸린 타던 놓인 쌓인 세워진 부러진 멈춘 고인 새는 받고 받아 받음 받았음 받았으나 휩쓸려 휩쓸림 새어 새고 번지고 번지는 놓고 멈춰 멈춤 부러져 부러짐 꺼내 꺼냄 끄고 끔 나가 나감 알고 모르고'.split(' ');
+const DV = ['하고 하여 하며 하면서 하지 하기 하는 하던 하였다 하였음 하였으나 하였으며 하였고 하였던 하자 하도록 하려고 하려 하면 하다 하다가 하거나 하나 하므로 하여서 하지만 함 한 할 합니다 했다 했음 했으나 했으며 했고 했던 했습니다 해 해서 해야 한다 하였습니다 하였을 했을 함에 함을 함이 하기에 하기로', '되고 되어 되며 되면서 되지 되기 되는 되던 되었다 되었음 되었으나 되었으며 되었고 되었던 되도록 되면 되다 되거나 되어서 되지만 되므로 되었습니다 됨 된 될 됐다 됐음 됐으나 됐으며 됐고 됐던 됐습니다 된다 돼 됨에 됨을', '시킴 시키고 시켜 시킨 시켰음 시킬 시키는'].join(' ').split(' ').sort((a, b) => b.length - a.length);
+const DP = '에게서 으로서 으로써 으로부터 로부터 에서는 에서도 에서의 까지는 들에게 들이 들을 들은 들의 들과 들도 은 는 이 가 을 를 에 에서 에게 의 와 과 도 만 로 으로 로서 로써 부터 까지 보다 처럼 마다 이나 이며 이고 인 임 이다 이었음 였음 이었던 이던 에는 에도 하에 측 측에 측에서 측이 들 별 별로 용'.split(' ').sort((a, b) => b.length - a.length);
+const jong = w => (w.charCodeAt(w.length - 1) - 0xAC00) % 28, bat = (w, p) => { const j = jong(w); return /^(은|을|이|과|이나|이며|이고|이다|이었음|이었던|이던)$/.test(p) ? j > 0 : /^(는|를|가|와|였음)$/.test(p) ? !j : /^으로/.test(p) ? j > 0 && j !== 8 : /^로/.test(p) ? !j || j === 8 : true; };
+const isMod = w => /(한|할|하는|하던|하였던|했던|하였을|했을|된|될|되는|되던|되었던|됐던|시킨|시킬|시키는)$/.test(w), XM = new Set('있던 있는 있을 없던 없는 없을 빠진 넘어진 쓰러진 떨어진 끼인 갇힌 다친 깔린 물린 쏘인 보이는 옮긴 들어간 나온 나는 타는 불타는 걸린 막힌 부딪힌 미끄러진 않은 않는 못한 입은 마신 번진 꺼진 잃은 올라간 내려온 숨진 열린 닫힌 잠긴 묶인 번지는 받은 받던 검은 휩쓸린 타던 놓인 쌓인 세워진 부러진 멈춘 고인 새는'.split(' '));
+const dRe = /^[가-힣]{1,4}(소방서|소방서장|119안전센터|안전센터|지역대|센터|구급대|구조대|출동대|지휘|지휘팀|의소대|군청|시청|경찰서|병원)$/, dN = w => DN.has(w) || DA.has(w) || DJ.has(w) || dPl.has(w) || dRe.test(w) && dPl.has(w.replace(/(소방서장?|119안전센터|안전센터|지역대|센터|구급대|구조대|출동대|지휘팀?|의소대|군청|시청|경찰서|병원)$/, ''));
+let DNN; const DL = new Set('내부 외부 부근 인근 근처 주변 일대 당시 직후 직전 도중 여부 입구 출구 방향 방면 이후 이전 사이 상태 지점 상부 하부 전체 일부'.split(' '));
+// 어절 하나를 읽음: [끝난 뒤 상태]. n 이름, m 꾸미는 말, e 끝난 말, p 조사 붙음
+function dUnit(w, st) {
+  const R = new Set(), N = dN(w); if (N && w.length > 1) R.add(DA.has(w) || [...DA].some(a => a.length > 1 && w.endsWith(a) && DJ.has(w)) ? 'a' : 'n');
+  if (st === 'n' || st === 'a') { let b = w; for (const p of DP) if (w.endsWith(p) && dN(w.slice(0, -p.length))) { b = w.slice(0, -p.length); break; } DNN = !DA.has(b) && !DL.has(b) && !DJ.has(b); } else DNN = false;
+  if (DNN) R.clear();
+  if (DX.includes(w)) R.add(XM.has(w) ? 'm' : 'e');
+  if (!DNN) for (const p of DP) if (w.endsWith(p)) { const b = w.slice(0, -p.length); if (dN(b) && bat(b, p) && (b.length > 1 || /^(은|는|이|을|를|에|에서|으로|로)$/.test(p))) R.add(p === '인' || p === '이던' || p === '이었던' ? 'm' : 'p'); }
+  for (const v of DV) if (w.endsWith(v)) { const b = w.slice(0, -v.length); if (DA.has(b) || DJ.has(b) && [...DA].some(a => b.endsWith(a))) R.add(isMod(v) ? 'm' : 'e'); }
+  let m; if (st === 'm' && w !== '바' && /^(것|바|때|곳|채|뒤|후|중|수|점)(은|는|이|가|을|를|에|에서|으로|로|도|의|과|와)?$/.test(w)) R.add('p');
+  if (st === 'a' && /^(중|후|시|전|뒤)(에|에는|에도|부터|까지|인|이던|임|이었음)?$/.test(w)) R.add(/(인|이던)$/.test(w) ? 'm' : 'p');
+  if ((st === 'n' || st === 'a') && /^(위|안|앞|옆|밖|뒤|밑|속)(에|에서|으로|로|의|에는|쪽|쪽에|쪽으로|쪽에서)$/.test(w)) R.add('p');
+  if ((st === 'n' || st === 'a') && /^(내|외|등|및)$/.test(w)) R.add('e');
+  if (st === '#' && (m = /^(명|대|건|층|차|분|회|개|동|세|마리|미터)(.*)$/.exec(w)) && (!m[2] || DP.includes(m[2]) && bat(m[1], m[2]))) R.add('p');
+  return R;
+}
+let dPl = new Set();
+const dMemo = new Map();
+// 붙여 쓴 덩어리를 아는 말로만 남김없이 나눌 수 있으면 나눈 것을 돌려줌
+function dSplit(t, num) {
+  const key = (num ? '#' : '') + t; if (dMemo.has(key)) return dMemo.get(key);
+  const n = t.length, B = Array.from({ length: n + 1 }, () => ({})); B[0][num ? '#' : 's'] = [0, []];
+  for (let i = 0; i < n; i++) for (const [st, [c, L]] of Object.entries(B[i])) for (let j = Math.min(n, i + 12); j > i; j--) { const w = t.slice(i, j); for (const r of dUnit(w, st)) { const k = c + 100 - (w.length ** 2) / 10 + (w.length === 1 ? 8 : 0); if (!B[j][r] || k < B[j][r][0]) B[j][r] = [k, [...L, w]]; } }
+  const E1 = Object.values(B[n]).sort((a, b) => a[0] - b[0])[0], o = E1 && E1[1].length > 1 ? E1[1].join(' ') : ''; dMemo.set(key, o); return o;
+}
+const dPlaces = () => { const q = [...new Set([...(((S.f.addr || '') + ' ' + ST.map(s => s.k + ' ' + s.lb).join(' ')).match(/[가-힣]{2,}/g) || []), ...'대전 세종 서울 무주 영동 옥천 전주 청주 익산 완주'.split(' '), ...Object.values(HQS).map(h => h.n.slice(0, -3))])]; if (q.join() !== [...dPl].join()) { dPl = new Set(q); dMemo.clear(); } };
+const dFind = t => { const L = []; for (const m of t.matchAll(/[가-힣]{3,}/g)) { const o = dSplit(m[0], /[\d○]$/.test(t.slice(0, m.index))); if (o) L.push({ i: m.index, n: m[0].length, r: o }); } for (const m of t.matchAll(/(^|[^가-힣])(옆)(건물|주택|창고|차량|공장|상가|세대|비닐하우스)/g)) { const i = m.index + m[1].length; if (!L.some(f => i < f.i + f.n && f.i < i + 1 + m[3].length)) L.push({ i, n: 1 + m[3].length, r: '옆 ' + m[3] }); } return L.sort((a, b) => a.i - b.i); };
+// sp: 직접 쓴 글이면 띄어쓰기도 봄
+function typos(t, sp) {
   const L = [], add = (i, n, r) => { if (!L.some(q => i < q.i + q.n && q.i < i + n)) L.push({ i, n, r }); };
   for (const [re, to] of TY) for (const m of t.matchAll(re)) add(m.index, m[0].length, to);
   for (const m of t.matchAll(/[A-Za-z]{4,}/g)) { if (!/^[a-z]/.test(m[0])) continue; const k = koKey(m[0]); if (k.length > 1 && !/^wifi$/i.test(m[0]) && ![...k].some(odd)) add(m.index, m[0].length, k); }
   for (const m of t.matchAll(/([가-힣]{2,}) +\1(?![가-힣])/g)) if (!/[가-힣]/.test(t[m.index - 1] || '') && !/^(바로|계속|점점|서로|매우|아주)$/.test(m[1])) add(m.index, m[0].length, m[1]);
   for (const m of t.matchAll(/[ㄱ-ㅎㅏ-ㅣ]+/g)) if (!/^ㅇ+$/.test(m[0])) add(m.index, m[0].length);   // ㅇㅇ은 이름을 가린 것으로 봄
   for (const m of t.matchAll(/[가-힣]/g)) if (odd(m[0])) add(m.index, 1);
+  if (sp) for (const f of dFind(t)) add(f.i, f.n, f.r);
   return L.sort((a, b) => a.i - b.i);
 }
 const ckAll = () => [...['spot', 'kind', 'target', 'cause', 'sum', 'hurt', 'loss', 'ins', 'fac', 'press'].filter(k => S.f[k] && !(S.ty && NONE.includes(k)) && !(k === 'spot' && !S.ty)).map(k => [S.f, k, () => $(k)]), ...S.a.map((a, i) => [a, 'x', () => document.querySelector(`[data-a="${i},x"]`)]), ...(S.ty ? S.vic.flatMap((r, i) => VC().filter(q => q[0]).map(q => [r, q[0], () => document.querySelector(`[data-vc="${i},${q[0]}"]`)])) : [])];
 let CK = [], ckT = 0;
+const SPK = ['spot', 'cause', 'sum', 'hurt', 'loss', 'press', 'x'];
 function ckShow() {
-  CK = ckAll().flatMap(([o, k, el]) => { const t = String(o[k] || ''); return typos(t).map(f => ({ ...f, o, k, t, el })); });
+  dPlaces();
+  CK = ckAll().flatMap(([o, k, el]) => { const t = String(o[k] || ''); return typos(t, SPK.includes(k)).map(f => ({ ...f, o, k, t, el })); });
+  const own = ckAll().filter(q => SPK.includes(q[1])).map(([o, k]) => String(o[k] || ''));
   const w = document.createTreeWalker($('paper'), 4), N = []; while (w.nextNode()) if (!w.currentNode.parentElement.closest('button,.tyb')) N.push(w.currentNode);
-  for (const n of N) { const t = n.data, L = typos(t); if (!L.length) continue; const h = document.createElement('span'); let p = 0; for (const f of L) { h.append(t.slice(p, f.i)); const b = document.createElement('b'); b.className = 'tyb'; b.textContent = t.substr(f.i, f.n); h.append(b); p = f.i + f.n; } h.append(t.slice(p)); n.replaceWith(...h.childNodes); }
+  for (const n of N) { const t = n.data, L = typos(t, t.trim().length > 2 && own.some(x => x.includes(t.trim()))); if (!L.length) continue; const h = document.createElement('span'); let p = 0; for (const f of L) { h.append(t.slice(p, f.i)); const b = document.createElement('b'); b.className = 'tyb'; b.textContent = t.substr(f.i, f.n); h.append(b); p = f.i + f.n; } h.append(t.slice(p)); n.replaceWith(...h.childNodes); }
   $('ckl').innerHTML = CK.map((f, i) => { const a = f.t.slice(0, f.i).match(/[^\s]{0,8}$/)[0], b = f.t.slice(f.i + f.n).match(/^[^\s]{0,8}/)[0]; return `<div class="ck"><span>${E(a)}<b class="tyb">${E(f.t.substr(f.i, f.n))}</b>${E(b)}${f.r ? ` → ${E(a + f.r + b)}` : ''}</span><button type="button" data-ck="${i}">${f.r ? '고치기' : '가서 보기'}</button></div>`; }).join('');
-  say('cks', CK.length ? `오타로 보이는 곳이 ${CK.length}곳 있습니다. 보고서의 파란 글씨입니다` : '');
+  say('cks', CK.length ? `오타나 띄어쓰기를 볼 곳이 ${CK.length}곳 있습니다. 보고서의 파란 글씨입니다` : '');
 }
 const ckSoon = () => { clearTimeout(ckT); ckT = setTimeout(ckShow, 700); };   // 치는 동안에는 기다림
 $('ckl').onclick = e => { const f = CK[e.target.dataset.ck]; if (!f) return; if (f.o[f.k] !== f.t) return ckShow(); if (f.r) { f.o[f.k] = f.t.slice(0, f.i) + f.r + f.t.slice(f.i + f.n); form(); showVic(); ckShow(); return; } go('in'); const el = f.el(); if (el) { el.focus(); el.setSelectionRange?.(f.i, f.i + f.n); el.scrollIntoView({ block: 'center' }); } };

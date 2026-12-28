@@ -18,7 +18,7 @@ nav button{height:56px;border:1px solid #6b7799;border-radius:12px;background:va
 nav button[aria-pressed=true]{background:var(--act);border-color:var(--act);color:var(--on)}
 h1{font-size:30px;line-height:1.15;margin:0 0 6px;font-weight:900;color:#fff}
 h2{font-size:20px;margin:0 0 12px;font-weight:900}.cnt+h2{margin-top:26px}
-h1+p{color:#c5cde0;margin:0 4px 16px 0}
+#hqb+p{color:#c5cde0;margin:0 4px 16px 0}
 p{margin:0 0 12px;color:var(--sub);font-size:15px}
 label{display:block;font-weight:500;font-size:15px}
 .g{display:grid;grid-template-columns:1fr 1fr;gap:12px}.g .w{grid-column:1/-1}
@@ -62,9 +62,13 @@ button.go{height:54px;font-size:17px;border-radius:12px;background:var(--act);bo
 details{background:var(--bg);border-radius:16px;padding:16px;margin-bottom:12px}summary{font-size:20px;font-weight:900;cursor:pointer}#stl>div{margin-top:12px}
 .pre{white-space:pre-wrap}#paper .sm{word-break:keep-all;overflow-wrap:anywhere}#paper .ds{padding-left:38px;text-indent:-.72em}#paper .ds button{text-indent:0}
 @media(min-width:1000px){main{grid-template-columns:500px minmax(0,1fr)}nav{display:none}#in{border-right:1px solid var(--navy2)}body #in,body #out{display:block!important}}
+#hqb{display:inline-flex;align-items:center;gap:10px;height:44px;margin:4px 0 10px;padding:0 14px;border:1px solid rgba(255,255,255,.3);border-radius:12px;background:rgba(255,255,255,.1);color:#fff;font:inherit;font-weight:700;cursor:pointer}#hqb span{font-size:14px;font-weight:500;color:#ffd23e}
+#hqd{width:min(520px,calc(100vw - 32px));box-sizing:border-box;border:0;border-radius:20px;padding:22px;background:var(--bg);color:inherit}#hqd::backdrop{background:rgba(5,10,25,.7)}#hqd h2{margin:0 0 4px}#hqd p{margin:0 0 14px;color:var(--sub)}
+#hql{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}#hql button,#hqx{height:52px;border-radius:12px;border:1px solid light-dark(#c9d2e3,#3c4a70);background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer}#hql [aria-pressed=true]{background:#0f2747;color:#fff;border-color:#0f2747}#hqx{width:100%;margin-top:14px}#hqx[hidden]{display:none}
 </style></head><body data-v="in"><main>
 <section id="in">
 <h1>화재상황보고서</h1>
+<button type="button" id="hqb">금산소방서<span>바꾸기</span></button>
 <p>신고 날짜와 시각, 주소를 넣으면 거리, 위치도, 날씨, 건물을 찾아 줍니다. 노란 칸만 직접 채우면 됩니다.</p>
 <div class="card"><h2>신고</h2><div class="g"><label>신고 날짜<input id="date" type="date"></label><label>신고 시각<input id="t0" inputmode="numeric" placeholder="1130"></label><label>보고서 번호<input id="no" inputmode="numeric" placeholder="예: 12"></label><label>법정/비법정<select id="law"><option value="">고르기<option>법정<option>비법정</select></label></div><p class="st" id="lawwhy" aria-live="polite"></p></div>
 <div class="card"><h2>장소</h2><div class="g">
@@ -101,7 +105,7 @@ details{background:var(--bg);border-radius:16px;padding:16px;margin-bottom:12px}
 <details><summary>새로 쓰기</summary><p class="st">적은 내용은 이 휴대폰에만 임시로 저장됩니다. 보고서를 다 받았으면 지워 주세요.</p><button type="button" id="clr">모두 지우기</button></details>
 </section>
 <section id="out"><div id="pw"><div id="paper"></div></div></section>
-</main>
+</main><dialog id="hqd" aria-labelledby="hqt"><h2 id="hqt">어느 소방서인가요?</h2><p>한 번 고르면 이 기기에 기억합니다.</p><div id="hql"></div><button type="button" id="hqx">닫기</button></dialog>
 <dialog id="ed" aria-label="위치도 고치기"><header><h2>위치도 고치기</h2><button type="button" class="y" data-e="ok">완료</button></header>
 <div class="edv"><canvas id="edc"></canvas></div><p id="edh" aria-live="polite"></p>
 <div class="edg" id="edb"><button type="button" data-e="in">지도 크게</button><button type="button" data-e="outz">지도 작게</button><button type="button" data-e="iin">확대 사진 크게</button><button type="button" data-e="iout">확대 사진 작게</button><button type="button" data-e="fin">불꽃 크게</button><button type="button" data-e="fout">불꽃 작게</button><button type="button" data-e="pin">불난 곳 옮기기</button><button type="button" data-e="rst">처음대로</button></div>

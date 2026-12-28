@@ -214,22 +214,26 @@ async function drawMap(live) {   // S.e: 손으로 고친 것 (at: 옮긴 자리
   // 센터에서 불난 곳으로 곧은 화살표
   for (const q of [...X2, ...(f ? [f] : []), s]) {
     const L = Math.hypot(a.x - q.x, a.y - q.y), gap = R * 1.6 + 5; if (L < gap + 45) continue; const ux = (a.x - q.x) / L, uy = (a.y - q.y) / L, T = [a.x - ux * gap, a.y - uy * gap];
-    const go = (col, lw, e) => { g.strokeStyle = g.fillStyle = col; g.lineCap = g.lineJoin = 'round'; g.lineWidth = lw; g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(T[0] - ux * 20, T[1] - uy * 20); g.stroke(); g.beginPath(); g.moveTo(...T); g.lineTo(T[0] - ux * 30 - uy * 14, T[1] - uy * 30 + ux * 14); g.lineTo(T[0] - ux * 22, T[1] - uy * 22); g.lineTo(T[0] - ux * 30 + uy * 14, T[1] - uy * 30 - ux * 14); g.closePath(); if (e) { g.lineWidth = e; g.stroke(); } g.fill(); };
-    const th = q.e ? 3.5 : 6; go('rgba(0,0,0,.5)', th + 6, 6); go(YL, th, 0);
+    // 센터에서 가늘고 옅게 시작해 불난 곳으로 갈수록 굵고 붉어짐
+    const w1 = X2.length ? 9 : 12, hl = w1 * 3.1, hw = w1 * 1.45, B = [T[0] - ux * hl * .85, T[1] - uy * hl * .85], G = g.createLinearGradient(q.x, q.y, ...T); G.addColorStop(0, 'rgba(255,210,62,.35)'); G.addColorStop(.7, '#ffb52e'); G.addColorStop(1, '#ff5a2a');
+    const shaft = e => { const p0 = 1 + e, p1 = w1 / 2 + e; g.beginPath(); g.moveTo(q.x - uy * p0, q.y + ux * p0); g.lineTo(B[0] - uy * p1, B[1] + ux * p1); g.lineTo(B[0] + uy * p1, B[1] - ux * p1); g.lineTo(q.x + uy * p0, q.y - ux * p0); g.closePath(); g.fill(); };
+    g.fillStyle = 'rgba(0,0,0,.4)'; shaft(1.5);
+    g.beginPath(); g.moveTo(...T); g.lineTo(T[0] - ux * hl - uy * hw, T[1] - uy * hl + ux * hw); g.lineTo(...B); g.lineTo(T[0] - ux * hl + uy * hw, T[1] - uy * hl - ux * hw); g.closePath(); g.lineJoin = 'round'; g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.45)'; g.stroke(); g.fillStyle = G; g.fill(); shaft(0);
   }
-  // 이름과 거리 카드
+  // 이름과 거리 카드. 더 온 센터가 있으면 모두 같은 크기의 한 줄, 없으면 선착대와 지휘팀을 두 줄로 크게
+  const Z = X2.length ? 1.1 : 1.35;   // 한 줄 카드 크기
   const card = (n, p, t, role, v) => {
-    const mini = !role, h = mini ? 44 : v ? 84 : 54, kw = v ? wid(v, mini ? 22 : 30, 900) + wid('km', mini ? 14 : 17) + 5 : 0, w = mini ? wid(t, 21) + (v ? kw + 10 : 0) + 30 : Math.max(wid(t, 27), v ? wid(role, 17, 500) + 18 + kw : 0) + 40, cl = ([x, y]) => [Math.max(6, Math.min(MW - w - 6, x)), Math.max(6, Math.min(MH - h - 6, y)), w, h];
+    const mini = !role || X2.length > 0, h = mini ? 44 * Z : v ? 84 : 54, kw = v ? wid(v, mini ? 22 * Z : 30, 900) + wid('km', mini ? 14 * Z : 17) + 5 : 0, w = mini ? wid(t, 21 * Z) + (v ? kw + 10 * Z : 0) + 30 * Z : Math.max(wid(t, 27), v ? wid(role, 17, 500) + 18 + kw : 0) + 40, cl = ([x, y]) => [Math.max(6, Math.min(MW - w - 6, x)), Math.max(6, Math.min(MH - h - 6, y)), w, h];
     const [x, y] = best(n, [[p.x + 22, p.y - h / 2], [p.x - w - 22, p.y - h / 2], [p.x - w / 2, p.y + 22], [p.x - w / 2, p.y - h - 22], [p.x + 16, p.y + 16], [p.x - w - 16, p.y + 16], [p.x + 16, p.y - h - 16], [p.x - w - 16, p.y - h - 16], ...[34, 52, 72].flatMap(d => [[p.x + d, p.y - h / 2], [p.x + 10, p.y + d], [p.x - w - 10, p.y + d], [p.x + 10, p.y - h - d], [p.x - w - 10, p.y - h - d], [p.x - w - d, p.y - h / 2]])].map(cl));
-    if (mini) {   // 더 온 센터는 한 줄로 작게
-      dot(p.x, p.y, 9, YL, '#fff', 3); sh(.55); box(x, y, w, h, 12, NV); sh(0); box(x, y + 11, 4, h - 22, 2, YL); text(t, x + 15, y + 30, 21, '#fff');
-      if (v) { text('km', x + w - 14, y + 30, 14, YL, 700, 'right'); text(v, x + w - 18 - wid('km', 14), y + 30, 22, YL, 900, 'right'); } return;
+    if (mini) {
+      dot(p.x, p.y, 9 * Z, YL, '#fff', 3 * Z); sh(.55); box(x, y, w, h, 12 * Z, NV); sh(0); box(x, y + 11 * Z, 4 * Z, h - 22 * Z, 2, YL); text(t, x + 15 * Z, y + 30 * Z, 21 * Z, '#fff');
+      if (v) { text('km', x + w - 14 * Z, y + 30 * Z, 14 * Z, YL, 700, 'right'); text(v, x + w - 14 * Z - 4 - wid('km', 14 * Z), y + 30 * Z, 22 * Z, YL, 900, 'right'); } return;
     }
     dot(p.x, p.y, 11, YL, '#fff', 4); sh(.55); box(x, y, w, h, 14, NV); sh(0); box(x, y + 14, 5, h - 28, 3, YL); text(t, x + 20, y + 36, 27, '#fff');
     if (v) { text(role, x + 20, y + 68, 17, '#b9c5de', 500); text('km', x + w - 20, y + 68, 17, YL, 700, 'right'); text(v, x + w - 25 - wid('km', 17), y + 68, 30, YL, 900, 'right'); }
   };
   keepOut.push([s.x - 13, s.y - 13, 26, 26]); for (const q of X2) keepOut.push([q.x - 13, q.y - 13, 26, 26]);
-  if (f) { keepOut.push([f.x - 13, f.y - 13, 26, 26]); card('f', f, u.lb, '선착대', S.f.km1); } card('s', s, HQ.n, f ? '지휘팀' : '도로거리', S.f.km2);
+  if (f) { keepOut.push([f.x - 13, f.y - 13, 26, 26]); card('f', f, u.lb, '선착대', S.f.km1); } card('s', s, HQ.n, f ? '지휘팀' : '', S.f.km2);
   for (const q of X2) card('x' + q.e.k, q, q.e.lb, '', S.km?.[q.e.k]?.toFixed(1));
   // 바람 표시는 불어오는 쪽에 놓음 (서풍은 서쪽, 북풍은 북쪽)
   const wt = `${S.f.dir}풍`, wv = `${S.f.wind || '-'}m/s`, ww = 98 + wid(wt, 24) + wid(wv, 24, 500), WH = 60;
@@ -422,7 +426,9 @@ async function hwpx() {
   s = look(look(look(s, 'writer', 21), 'boss', 21), 'bld', 40);
   // 40번 글자 모양을 새로 만듦: 선착대 줄(32번) 크기에 다른 줄과 같은 돋움 글꼴, 굵지 않게
   const hd = await rd('Contents/header.xml'), c32 = /<hh:charPr id="32"[\s\S]*?<\/hh:charPr>/.exec(hd)[0];
-  z.file('Contents/header.xml', hd.replace('<hh:charProperties itemCnt="40">', '<hh:charProperties itemCnt="41">').replace('</hh:charProperties>', c32.replace('id="32"', 'id="40"').replace(/<hh:fontRef [^>]*>/, q => q.replace(/="\d+"/g, '="1"')).replace(/<hh:spacing [^>]*>/, q => q.replace(/="-?\d+"/g, '="-12"')) + '</hh:charProperties>'));
+  // 사고개요(41번 문단 모양): 양쪽 맞춤이면 "-" 뒤 빈칸이 줄마다 다르게 늘어나 첫 글자가 어긋나므로 왼쪽 맞춤, 내어쓰기는 "   - "의 실제 폭(30pt)
+  const flat = t => t.replace(/<hh:paraPr id="41"[\s\S]*?<\/hh:paraPr>/, q => q.replace('horizontal="JUSTIFY"', 'horizontal="LEFT"').replace('value="-3107"', 'value="-3000"').replace('value="-6214"', 'value="-6000"'));
+  z.file('Contents/header.xml', flat(hd).replace('<hh:charProperties itemCnt="40">', '<hh:charProperties itemCnt="41">').replace('</hh:charProperties>', c32.replace('id="32"', 'id="40"').replace(/<hh:fontRef [^>]*>/, q => q.replace(/="\d+"/g, '="1"')).replace(/<hh:spacing [^>]*>/, q => q.replace(/="-?\d+"/g, '="-12"')) + '</hh:charProperties>'));
   s = s.replaceAll('금산소방서', HQ.n);
   rep('first', [m.first]);
   rep('act', m.acts.length ? m.acts.map(t => t.replace('초진     (', '초진    \uf06d (')) : ['']); // 사고개요: "- "로 시작하는 줄은 원래 서식의 내어쓰기(41번 문단 모양)로 둘째 줄부터 글자에 맞추고, 줄은 단어 단위로 바뀜 (서식의 BREAK_WORD가 한글에서는 어절 단위)

@@ -36,7 +36,7 @@ let MAIN = ST[0].k; try { const k = localStorage.getItem(KEY('report_main')); if
 const $ = i => document.getElementById(i), E = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const NEED = { no: '보고서 번호', law: '법정/비법정', date: '신고 날짜', t0: '신고 시각', calls: '신고 건수', kind: '사고 종류', addr: '주소', target: '대상', bld: '건물구조', own: '소유자', occ: '점유자', cause: '원인', sum: '사고개요', hurt: '인명피해', loss: '재산피해', sky: '날씨', temp: '기온', hum: '습도', wind: '풍속', dir: '풍향', alert: '기상특보', ins: '화재보험', press: '언론보도', fac: '소방시설', writer: '작성자', boss: '보고책임자' };
 const F = [...Object.keys(NEED), 'road', 'km1', 'km2', 'unit', 'rdate'];
-const PP = ['소방', '의소대', '경찰', '한전', '기타'], VV = ['지휘/조사', '펌프', '탱크', '사다리', '굴절', '구조', '구급', '경찰', '한전'];
+const PP = ['소방', '의소대', '경찰', '한전', '산림재난대응단', '기타'], VV = ['지휘/조사', '펌프', '탱크', '사다리', '굴절', '구조', '구급', '경찰', '한전', '산불진화차'];
 const p2 = n => String(n).padStart(2, '0');
 const local = d => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
 // 조치사항 기본 순서 [버튼 글자, 문구, 이미 있는지 찾는 말]. 새 보고서에 미리 적어 두고 시각만 넣음
@@ -462,6 +462,7 @@ function draw() {
   autoLaw(); forest();
   syncSum(); const H = lay(make()).px; if (H !== MH) { MH = H; if (S.pos && !mapOwn) { if (mapB) freeMap(); clearTimeout(mapT); mapT = setTimeout(refit, 400); } }
   for (const k in NEED) $(k).classList.toggle('need', empty(k)); syncOwn();
+  for (const [k, i] of [['p', PP.indexOf('산림재난대응단')], ['v', VV.indexOf('산불진화차')]]) $(k + i).closest('.step').parentElement.hidden = !isF() && !S[k][i];   // 산불일 때만 보이는 칸
   for (const [k, a] of [['p', S.p], ['v', S.v]]) a.forEach((n, i) => { const e = $(k + i); if (document.activeElement !== e) e.value = n; });
   const m = make(), btn = (k, t) => `<button type="button" data-f="${k}">${t || NEED[k]} 입력</button>`, V = k => m[k] ? E(m[k]) : btn(k), wm = ['sky', 'temp', 'hum', 'wind', 'dir', 'alert'].filter(k => S.f[k] == null || S.f[k] === '');
   const L = t => `<span class="lb">${[...t].join(' ')}</span>: `, B = '❍ ', ax = m.acts.map(a => E(a).replace('초진     (', '초진 &nbsp; &nbsp;❍ ('));
@@ -594,6 +595,7 @@ $('otx').onclick = () => $('otd').close(); $('otf').onsubmit = e => { e.preventD
   try { const d = JSON.parse(localStorage.getItem(KEY('report_draft')) || 'null'); if (d?.v?.length === 7) d.v.splice(3, 0, 0, 0);   // 사다리, 굴절이 없던 때 적어 둔 것
     if (d?.a?.length === 1 && !tm(d.a[0].t)) delete d.a;   // 조치사항을 안 쓴 옛 내용은 새 기본 순서로
     for (const a of d?.a || []) a.x = a.x.replace(new RegExp(`^(${ST.map(s => s.k).join('|')})대(?= 현장 도착)`), '$1출동대');   // 앞 판에서 쓰던 이름
+    if (d?.p?.length === 5) d.p.splice(4, 0, 0);   // 산림재난대응단이 없던 때 적어 둔 것
     if (d?.f) S = { ...fresh(), ...d, p: PP.map((_, i) => d.p?.[i] || 0), v: VV.map((_, i) => d.v?.[i] || 0) }; if (HQ.tg && S.f.unit === MAIN) merge(true); } catch (e) {}
   form(); go('in'); if (S.pos) { makeMap(); } stations().then(() => { if (S.pos && !mapB) makeMap(); }).catch(() => {});
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});

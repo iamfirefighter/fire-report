@@ -27,14 +27,14 @@ textarea{height:auto;padding:10px 11px;line-height:1.5;resize:vertical}
 .need{background:var(--need)}
 button{font:500 16px "Noto Sans KR",sans-serif;height:48px;padding:0 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);cursor:pointer}
 button.go{height:54px;font-size:17px;border-radius:12px;background:var(--act);border-color:var(--act);color:var(--on);font-weight:700;width:100%;margin-top:10px}
+#pk button{display:block;width:100%;height:auto;min-height:48px;margin-top:8px;padding:8px 14px;text-align:left;line-height:1.4;font-size:15px;font-weight:400}#pk b{font-size:16px}
+#uns button{font-weight:700;height:auto;min-height:48px;padding:4px 13px;line-height:1.25}#uns small{display:block;font-size:12.5px;font-weight:500}#uns button[aria-pressed=true]{background:light-dark(#0f2747,#33447a);border-color:light-dark(#0f2747,#33447a);color:#fff}
 :focus-visible{outline:3px solid #5b8dff;outline-offset:1px}
-#res{margin:12px 0 0;padding:0;list-style:none;font-size:15px}
-#res li{padding:7px 0;border-bottom:1px solid var(--soft)}#res b{color:var(--red)}
 .cnt{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px 14px}
 .cnt>div>span{font-size:15px;font-weight:500}.step{display:grid;grid-template-columns:46px 1fr 46px;margin-top:3px}
 .step button{padding:0;font-size:22px}.step input{margin:0;text-align:center;border-inline:0;border-radius:0;padding:0}
 .step button:first-child{border-radius:10px 0 0 10px}.step button:last-child{border-radius:0 10px 10px 0}
-.act{display:grid;grid-template-columns:76px 1fr 46px;gap:6px;margin-bottom:8px}.act input{margin:0}.act button{padding:0}
+.act{display:grid;grid-template-columns:66px 1fr 40px;gap:6px;margin-bottom:8px}.act input,.act textarea{margin:0}.act textarea{resize:none;min-height:48px;padding:11px 10px;line-height:1.45;font-size:15px;word-break:keep-all;field-sizing:content}@supports not (field-sizing:content){.act textarea{height:70px}}.act button{padding:0}
 .act input:first-child{padding:0;text-align:center}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 #pw{overflow-x:auto}
@@ -54,31 +54,23 @@ button.go{height:54px;font-size:17px;border-radius:12px;background:var(--act);bo
 #ed button{background:var(--navy2);border-color:#6b7799;color:#fff;padding:0 6px}#ed .y{background:var(--act);border-color:var(--act);color:var(--on);font-weight:700}#ed header .y{padding:0 20px}
 .edv{flex:1;min-height:0;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;overflow:hidden}.edv canvas{display:block;max-width:100%;max-height:100%;touch-action:none;cursor:grab}
 #edh{margin:0;padding:10px 14px;color:#dfe5f3;min-height:62px}.edg{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:0 14px calc(14px + env(safe-area-inset-bottom,0px))}.edg[hidden]{display:none}
-@media(orientation:landscape){.edg{grid-template-columns:repeat(6,1fr)}#ed header{padding-block:6px}#edh{min-height:0;padding-block:4px}}
+@media(orientation:landscape){.edg{grid-template-columns:repeat(8,1fr)}#ed .edg button{font-size:clamp(12px,1.5vw,16px);white-space:nowrap}#ed header{padding-block:6px}#edh{min-height:0;padding-block:4px}}
 #paper .mp{display:block;width:100%;height:auto}#paper .ph{display:grid;grid-template-columns:1fr 1fr;border:1px solid #333}
 #paper .ph div{aspect-ratio:24/15;display:grid;place-items:center;overflow:hidden}#paper .ph div:nth-child(even){border-left:1px solid #333}#paper img{width:100%;height:100%;object-fit:cover;display:block}
-.msg{max-height:260px;overflow-y:auto;border:1.5px solid var(--line);border-radius:10px;margin-top:10px;font-size:15px}.msg label{display:flex;gap:10px;padding:9px 11px;border-bottom:1px solid var(--soft);font-weight:400}.msg input{width:20px;height:20px;margin:1px 0 0;flex:none}.msg b{flex:none;font-weight:700}
 .st{font-size:14px;color:var(--sub);margin:6px 0 0}.st.bad{color:var(--red);font-weight:700}
 .file{display:grid;place-items:center;height:54px;border-radius:12px;background:light-dark(#0f2747,#33447a);color:#fff;font-weight:700;cursor:pointer}.file input{position:absolute;opacity:0;width:1px;height:1px}.file:focus-within{outline:3px solid #5b8dff}
 details{background:var(--bg);border-radius:16px;padding:16px;margin-bottom:12px}summary{font-size:20px;font-weight:900;cursor:pointer}#stl>div{margin-top:12px}
-.pre{white-space:pre-wrap}
-@media(min-width:1000px){main{grid-template-columns:440px minmax(0,1fr)}nav{display:none}#in{border-right:1px solid var(--navy2)}body #in,body #out{display:block!important}}
+.pre{white-space:pre-wrap}#paper .sm{word-break:keep-all;overflow-wrap:anywhere}#paper .ds{padding-left:38px;text-indent:-.72em}#paper .ds button{text-indent:0}
+@media(min-width:1000px){main{grid-template-columns:500px minmax(0,1fr)}nav{display:none}#in{border-right:1px solid var(--navy2)}body #in,body #out{display:block!important}}
 </style></head><body data-v="in"><main>
 <section id="in">
 <h1>화재상황보고서</h1>
-<p>상황이 끝난 뒤 신고 날짜와 시각을 넣고 카톡을 불러오세요. 노란 칸만 직접 채우면 됩니다.</p>
+<p>신고 날짜와 시각, 주소를 넣으면 거리, 위치도, 날씨, 건물을 찾아 줍니다. 노란 칸만 직접 채우면 됩니다.</p>
 <div class="card"><h2>신고</h2><div class="g"><label>신고 날짜<input id="date" type="date"></label><label>신고 시각<input id="t0" inputmode="numeric" placeholder="1130"></label></div></div>
-<div class="card"><h2>카톡</h2>
-<label class="file">카톡 파일 열기<input id="kf" type="file" accept=".txt,text/plain"></label>
-<div id="rng" hidden><div class="g" style="margin-top:12px"><label>끝 시각<input id="t9" inputmode="numeric" placeholder="1415"></label><label>골라낸 메시지<input id="cnt" readonly></label></div>
-<p class="st">다른 사고 메시지는 체크를 빼 주세요.</p><div class="msg" id="msgs"></div></div>
-<label for="chat" style="margin-top:14px">또는 복사한 내용 붙여넣기</label><textarea id="chat" rows="4"></textarea>
-<button class="go" id="fill" type="button">보고서에 채우기</button>
-<ul id="res" aria-live="polite"></ul></div>
 <div class="card"><h2>장소</h2><div class="g">
 <label>신고 건수<input id="calls" inputmode="numeric"></label><label>사고 종류<input id="kind" list="kinds"><datalist id="kinds"><option>창고화재<option>주택화재<option>공장화재<option>차량화재<option>비닐하우스화재<option>산불<option>기타화재</datalist></label>
-<label class="w">주소<input id="addr" placeholder="금산군 진산면 ..."></label></div>
-<button class="go" id="find" type="button">주소로 거리, 위치도, 기상, 건물 찾기</button><p class="st" id="ast" aria-live="polite"></p>
+<label class="w">주소<input id="addr" placeholder="주소나 장소 이름 (예: 추부면사무소)"></label></div>
+<button class="go" id="find" type="button">주소로 거리, 위치도, 기상, 건물 찾기</button><p class="st" id="ast" aria-live="polite"></p><div id="pk"></div>
 <div class="g" style="margin-top:12px"><label class="w">도로명 주소<input id="road"></label>
 <label>선착대<select id="unit"></select></label><label>선착대 거리(km)<input id="km1" inputmode="decimal"></label><label>지휘팀 거리(km)<input id="km2" inputmode="decimal"></label></div></div>
 <div class="card"><h2>대상과 피해</h2><div class="g">
@@ -87,11 +79,11 @@ details{background:var(--bg);border-radius:16px;padding:16px;margin-bottom:12px}
 <label class="w">건물구조<input id="bld" placeholder="샌드위치패널조 1동, 지상1층, 연면적 00㎡"></label>
 <label>소유자<input id="own" placeholder="김00(남, 00년생)"></label><label>점유자<input id="occ" placeholder="김00(여, 00년생)"></label>
 <label class="w">원인<input id="cause" list="causes" placeholder="조사 중"><datalist id="causes"><option>조사 중<option>전기적 요인(추정)<option>기계적 요인 – 과열, 과부하(추정)<option>부주의(추정)<option>원인 미상</datalist></label>
-<label class="w">사고개요<textarea id="sum" rows="4"></textarea></label><div class="w"><button type="button" id="mk">아는 내용으로 초안 쓰기</button></div>
+<label class="w">사고개요<textarea id="sum" rows="7"></textarea></label><div class="w"><button type="button" id="mk">기본 문구로 다시 쓰기</button></div>
 <label>인명피해<input id="hurt"></label><label>재산피해<input id="loss" placeholder="조사 중"></label></div></div>
 <div class="card"><h2>인원</h2><div class="cnt" id="ppl"></div>
 <h2>장비</h2><div class="cnt" id="veh"></div></div>
-<div class="card"><h2>조치사항</h2><div id="acts"></div><div class="chips" id="add"></div></div>
+<div class="card"><h2>조치사항</h2><p class="st" style="margin:0 0 8px">주소에서 가장 가까운 곳이 선착대로 골라집니다. 다르면 눌러서 바꾸고, 시각만 숫자 네 개로 치세요. 안 한 일은 ✕로 지우세요.</p><div class="chips" id="uns" style="margin:0 0 14px" role="group" aria-label="선착대"></div><div id="acts"></div><div class="chips" id="add"></div></div>
 <div class="card"><h2>기상</h2><div class="g">
 <label>날씨<input id="sky" list="skys"><datalist id="skys"><option>맑음<option>구름많음<option>흐림<option>비<option>눈</datalist></label><label>기온(℃)<input id="temp" inputmode="text"></label>
 <label>습도(%)<input id="hum" inputmode="numeric"></label><label>풍속(m/s)<input id="wind" inputmode="decimal"></label>
@@ -112,7 +104,7 @@ details{background:var(--bg);border-radius:16px;padding:16px;margin-bottom:12px}
 </main>
 <dialog id="ed" aria-label="위치도 고치기"><header><h2>위치도 고치기</h2><button type="button" class="y" data-e="ok">완료</button></header>
 <div class="edv"><canvas id="edc"></canvas></div><p id="edh" aria-live="polite"></p>
-<div class="edg" id="edb"><button type="button" data-e="in">지도 크게</button><button type="button" data-e="outz">지도 작게</button><button type="button" data-e="iin">확대 사진 크게</button><button type="button" data-e="iout">확대 사진 작게</button><button type="button" data-e="pin">불난 곳 옮기기</button><button type="button" data-e="rst">처음대로</button></div>
+<div class="edg" id="edb"><button type="button" data-e="in">지도 크게</button><button type="button" data-e="outz">지도 작게</button><button type="button" data-e="iin">확대 사진 크게</button><button type="button" data-e="iout">확대 사진 작게</button><button type="button" data-e="fin">불꽃 크게</button><button type="button" data-e="fout">불꽃 작게</button><button type="button" data-e="pin">불난 곳 옮기기</button><button type="button" data-e="rst">처음대로</button></div>
 <div class="edg" id="edp" hidden><button type="button" class="y" data-e="set">여기로 정하기</button><button type="button" data-e="no">취소</button></div></dialog>
 <nav><button type="button" data-go="in">입력</button><button type="button" data-go="out">보고서</button></nav>
 <script src="jszip.min.js"></script><script src="app.js"></script></body></html>

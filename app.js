@@ -421,10 +421,11 @@ const VCS = { r: [[0, '성명', '김○○'], [1, '성별/나이', '남/45세'],
 const showVic = () => $('vic').innerHTML = S.vic.map((r, i) => `<div class="vp"><b>${i + 1}</b><div class="g">${VC().map(([j, n, h]) => `<label>${n}<input data-vc="${i},${j}" value="${E(r[j])}" class="${j || r[0] ? '' : 'need'}" placeholder="${h}" autocomplete="off"></label>`).join('')}${S.vic.length > 1 ? `<button type="button" data-vd="${i}" aria-label="${i + 1}번 지우기">✕ 지우기</button>` : ''}</div></div>`).join('');
 const tyUI = () => { for (const i of [3, 4, 5, 6, 7]) TPL[i] = tpl(S.ty)[i]; $('kindS').innerHTML = '<option value="">고르기' + KINDS[S.ty || ''].map(k => `<option>${k}`).join('') + '<option value="*">직접 쓰기'; $('kind').placeholder = S.ty ? '예: 고립사고' : '예: 축사화재'; document.body.dataset.ty = S.ty || ''; $('h2t').textContent = S.ty ? '사고개요' : '대상과 피해'; $('vch').textContent = vicT(); showVic(); for (const b of $('tys').children) b.setAttribute('aria-pressed', b.dataset.ty === (S.ty || '')); };
 function cmdTxt() {   // 종류에 맞게 도착 줄 끝의 지휘권 문구를 넣고 뺌
+  S.cut = 0;
   const re = / \/ 지휘권 선언 및 현장안전점검관 (재)?지정$/;
   if (S.ty) { for (const a of S.a) if (/ 현장 도착 /.test(a.x)) a.x = /지휘 현장 도착/.test(a.x) ? a.x.replace(/점검관 재지정$/, '점검관 지정') : a.x.replace(re, ''); return; }
   const l = firstArr(), c = cmdArr(); if (!l) return;
-  if (/ 현장 도착$/.test(l.x)) l.x += ' / 지휘권 선언 및 현장안전점검관 지정'; if (c) c.x = c.x.replace(/점검관 지정$/, '점검관 재지정');
+  if (/ 현장 도착$/.test(l.x)) l.x += ' / 지휘권 선언 및 현장안전점검관 지정'; if (c) c.x = c.x.replace(/점검관 지정$/, '점검관 재지정'); command();
 }
 function setTy(k) {
   const o = S.ty || ''; if (k === o) return; const free = (a, t) => a.x === t && !tm(a.t);
@@ -453,8 +454,13 @@ const missing = () => Object.keys(NEED).filter(empty);
 
 // ---------- 화면 ----------
 const steps = (id, L, k) => $(id).innerHTML = L.map((n, i) => `<div><span>${n}</span><div class="step"><button type="button" data-s="${k},${i},-1" aria-label="${n} 줄이기">−</button><input id="${k}${i}" data-n="${k},${i}" inputmode="numeric" aria-label="${n}"><button type="button" data-s="${k},${i},1" aria-label="${n} 늘리기">+</button></div></div>`).join('');
-// 먼저 온 쪽이 지정, 나중에 온 쪽이 재지정
-function command() { let n = 0; for (const a of S.a) if (tm(a.t) && / 현장 도착 .*현장안전점검관 (재)?지정$/.test(a.x)) a.x = a.x.replace(/(재)?지정$/, n++ ? '재지정' : '지정'); }
+// 화재: 선착대가 먼저면 선착대 지정, 지휘팀 재지정. 지휘팀이 먼저면 지휘팀 지정으로 끝이고 뒤에 온 선착대는 도착만 적음
+const CMX = / \/ 지휘권 선언 및 현장안전점검관 (재)?지정$/;
+function command() {
+  const l = firstArr(), c = cmdArr(); if (S.ty || !l || !c || !tm(l.t) || !tm(c.t)) return;
+  if (S.a.indexOf(c) < S.a.indexOf(l)) { c.x = c.x.replace(/점검관 재지정$/, '점검관 지정'); if (CMX.test(l.x)) { l.x = l.x.replace(CMX, ''); S.cut = 1; } }
+  else { if (S.cut && / 현장 도착$/.test(l.x)) l.x += ' / 지휘권 선언 및 현장안전점검관 지정'; S.cut = 0; l.x = l.x.replace(/점검관 재지정$/, '점검관 지정'); c.x = c.x.replace(/점검관 지정$/, '점검관 재지정'); }
+}
 // 사고 종류가 산불이면 산림재난대응단 줄을 넣고, 다른 것으로 바꾸면 시각이나 글을 안 고친 줄만 뺌
 const FT = (SI.endsWith('군') ? '군청' : '시청') + ' 산림재난대응단 출동요청', isF = () => /산불/.test(S.f.kind || '');
 function addForest() { if (S.a.some(a => /산림재난대응단/.test(a.x))) return; const i = S.a.findLastIndex(a => TPL[0][2].test(a.x) || TPL[1][2].test(a.x)); S.a.splice(i + 1, 0, { t: '', x: FT }); }
@@ -706,7 +712,7 @@ $('otx').onclick = () => $('otd').close(); $('otf').onsubmit = e => { e.preventD
     for (const a of d?.a || []) a.x = a.x.replace(new RegExp(`^(${ST.map(s => s.k).join('|')})대(?= 현장 도착)`), '$1출동대');   // 앞 판에서 쓰던 이름
     if (d?.p?.length === 5) d.p.splice(4, 0, 0);   // 산림재난대응단이 없던 때 적어 둔 것
     if (d?.ty && !d.vic) for (const k of NONE) if (d.f?.[k] === '해당 없음') d.f[k] = '';   // 앞 판에서 채워 둔 것
-    if (d?.f) S = { ...fresh(), ...d, p: PP.map((_, i) => d.p?.[i] || 0), v: VV.map((_, i) => d.v?.[i] || 0) }; if (HQ.tg && S.f.unit === MAIN) merge(true); if (S.ty) cmdTxt(); } catch (e) {}
+    if (d?.f) S = { ...fresh(), ...d, p: PP.map((_, i) => d.p?.[i] || 0), v: VV.map((_, i) => d.v?.[i] || 0) }; if (HQ.tg && S.f.unit === MAIN) merge(true); if (S.ty) cmdTxt(); else command(); } catch (e) {}
   tyUI(); form(); go('in'); if (S.pos) { makeMap(); } stations().then(() => { if (S.pos && !mapB) makeMap(); }).catch(() => {});
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

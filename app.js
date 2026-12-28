@@ -231,10 +231,10 @@ async function drawMap(live) {   // S.e: 손으로 고친 것 (at: 옮긴 자리
   const YL = '#ffd23e', NV = 'rgba(13,26,54,.94)', FT = 'px "Noto Sans KR","Malgun Gothic",sans-serif';
   const put = (n, b) => { if (at[n]) b = [Math.max(0, Math.min(MW - b[2], at[n][0])), Math.max(0, Math.min(MH - b[3], at[n][1])), b[2], b[3]]; keepOut.push(b); return hit[n] = b; };
   const a = m(S.pos), s = m(stn[MAIN]), f = fp && m(fp), X2 = XS.map(e => ({ ...m(stn[e.k]), e })), R = 31 * FK;   // a: 불난 곳, s: 소방서, f: 센터
-  // 불난 곳과 너무 가까운 곳은 점을 같은 방향으로 조금 밀어내 짧은 화살표가 들어갈 자리를 만듦
+  // 점이 불 밖에 있으면 화살표는 점에서 바로 나감. 점이 불꽃에 붙거나 가려 화살표 자리가 없을 때만(q.t: 실제 자리와 거리) 이름표에서 시작해 이름표를 따라다님
   const G0 = R * 1.6 + 5, G1 = R * 1.12 + 4, NEAR = G1 + 62;
-  for (const q of [s, ...(f ? [f] : []), ...X2]) { const L = Math.hypot(q.x - a.x, q.y - a.y); if (L < NEAR) { const ux = L > 1 ? (q.x - a.x) / L : .7, uy = L > 1 ? (q.y - a.y) / L : .7; q.x = a.x + ux * NEAR; q.y = a.y + uy * NEAR; } }
-  const pts = [s, ...(f ? [f] : []), ...X2].flatMap(q => Array.from({ length: 40 }, (_, i) => ({ x: a.x + (q.x - a.x) * i / 39, y: a.y + (q.y - a.y) * i / 39 })));
+  for (const q of [s, ...(f ? [f] : []), ...X2]) { const L = Math.hypot(q.x - a.x, q.y - a.y); if (L < R + 26) q.t = [q.x, q.y, L, L > 1 ? (q.x - a.x) / L : .7, L > 1 ? (q.y - a.y) / L : .7]; }
+  const line = q => Array.from({ length: 40 }, (_, i) => ({ x: a.x + (q.x - a.x) * i / 39, y: a.y + (q.y - a.y) * i / 39 })), pts = [s, ...(f ? [f] : []), ...X2].filter(q => !q.t).flatMap(line);
   const keepOut = [[a.x - R * 1.6, a.y - R * 1.6, R * 3.2, R * 3.2], [MW - 112, 0, 112, 116], [MW - 170, MH - 34, 170, 34]], over = (p, q) => p[0] < q[0] + q[2] && q[0] < p[0] + p[2] && p[1] < q[1] + q[3] && q[1] < p[1] + p[3];
   const cost = b => pts.filter(p => p.x > b[0] - 14 && p.x < b[0] + b[2] + 14 && p.y > b[1] - 14 && p.y < b[1] + b[3] + 14).length + keepOut.filter(o => over(o, b)).length * 100;
   const best = (n, L) => put(n, L.map(b => [cost(b), b]).sort((p, q) => p[0] - q[0])[0][1]);
@@ -244,28 +244,40 @@ async function drawMap(live) {   // S.e: 손으로 고친 것 (at: 옮긴 자리
   const box = (x, y, w, h, r, col) => { g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = col; g.fill(); };
   const dot = (x, y, r, col, st, lw) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = col; g.fill(); if (st) { g.strokeStyle = st; g.lineWidth = lw; g.stroke(); } };
   // 센터에서 불난 곳으로 곧은 화살표
-  for (const q of [...X2, ...(f ? [f] : []), s]) {
-    const L = Math.hypot(a.x - q.x, a.y - q.y), gap = L < G0 + 70 ? G1 : G0; const ux = (a.x - q.x) / L, uy = (a.y - q.y) / L, T = [a.x - ux * gap, a.y - uy * gap];
+  const arrow = (q, tie) => {
+    const L = Math.hypot(a.x - q.x, a.y - q.y), nr = tie || L < G0 + 70, gap = nr ? tie ? G1 : Math.max(R + 2, Math.min(G1, L - 50)) : G0; const ux = (a.x - q.x) / L, uy = (a.y - q.y) / L, T = [a.x - ux * gap, a.y - uy * gap];
     // 센터에서 가늘고 옅게 시작해 불난 곳으로 갈수록 굵고 붉어짐
-    const w1 = X2.length ? 9 : 12, hl = Math.min(w1 * 3.1, (L - gap) * .55), hw = Math.min(w1 * 1.45, hl * .5), B = [T[0] - ux * hl * .85, T[1] - uy * hl * .85], G = g.createLinearGradient(q.x, q.y, ...T); G.addColorStop(0, L < G0 + 70 ? '#ffb52e' : 'rgba(255,210,62,.35)'); G.addColorStop(L < G0 + 70 ? .3 : .7, L < G0 + 70 ? '#ff9a2c' : '#ffb52e'); G.addColorStop(1, '#ff5a2a');
-    const shaft = e => { const p0 = (L < G0 + 70 ? 2.5 : 1) + e, p1 = w1 / 2 + e; g.beginPath(); g.moveTo(q.x - uy * p0, q.y + ux * p0); g.lineTo(B[0] - uy * p1, B[1] + ux * p1); g.lineTo(B[0] + uy * p1, B[1] - ux * p1); g.lineTo(q.x + uy * p0, q.y - ux * p0); g.closePath(); g.fill(); };
+    const w1 = X2.length ? 9 : 12, hl = Math.min(tie ? 27 : w1 * 3.1, (L - gap) * (L < NEAR ? .6 : .55)), hw = Math.min(w1 * 1.45, hl * .5), B = [T[0] - ux * hl * .85, T[1] - uy * hl * .85], G = g.createLinearGradient(q.x, q.y, ...T); G.addColorStop(0, nr ? '#ffb52e' : 'rgba(255,210,62,.35)'); G.addColorStop(nr ? .3 : .7, nr ? '#ff9a2c' : '#ffb52e'); G.addColorStop(1, '#ff5a2a');
+    const shaft = e => { const p0 = (nr ? 2.5 : 1) + e, p1 = w1 / 2 + e; g.beginPath(); g.moveTo(q.x - uy * p0, q.y + ux * p0); g.lineTo(B[0] - uy * p1, B[1] + ux * p1); g.lineTo(B[0] + uy * p1, B[1] - ux * p1); g.lineTo(q.x + uy * p0, q.y - ux * p0); g.closePath(); g.fill(); };
     g.fillStyle = 'rgba(0,0,0,.4)'; shaft(1.5);
     g.beginPath(); g.moveTo(...T); g.lineTo(T[0] - ux * hl - uy * hw, T[1] - uy * hl + ux * hw); g.lineTo(...B); g.lineTo(T[0] - ux * hl + uy * hw, T[1] - uy * hl - ux * hw); g.closePath(); g.lineJoin = 'round'; g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.45)'; g.stroke(); g.fillStyle = G; g.fill(); shaft(0);
-  }
+  };
+  for (const q of [...X2, ...(f ? [f] : []), s]) if (!q.t) arrow(q);
+  // 이름표 b 의 가장자리에서 불난 곳을 보는 자리와 거기까지의 거리. 이름표가 불에 너무 붙으면 화살표 자리(MINL)만큼 물러남
+  const MINL = G1 + 40, edge = b => { const x = b[0] + b[2] / 2, y = b[1] + b[3] / 2, dx = a.x - x, dy = a.y - y, k = Math.min(1, b[2] / 2 / Math.max(Math.abs(dx), 1e-6), b[3] / 2 / Math.max(Math.abs(dy), 1e-6)); return { x: x + dx * k, y: y + dy * k, d: Math.hypot(dx, dy) * (1 - k) }; };
+  const clampB = (x, y, w, h) => [Math.max(6, Math.min(MW - w - 6, x)), Math.max(6, Math.min(MH - h - 6, y)), w, h];
+  const tied = (n, p, w, h) => {
+    const t0 = Math.atan2(p.t[4], p.t[3]), C = [0, .35, -.35, .7, -.7, 1.1, -1.1, 1.6, -1.6, 2.2, -2.2, 3.1].flatMap((o, i) => [34, 14, 65].map((e, j) => {
+      const ux = Math.cos(t0 + o), uy = Math.sin(t0 + o), d = NEAR + e + Math.min(w / 2 / Math.max(Math.abs(ux), 1e-6), h / 2 / Math.max(Math.abs(uy), 1e-6)), b = clampB(a.x + ux * d - w / 2, a.y + uy * d - h / 2, w, h), q = edge(b);
+      return [cost(b) + i * 3 + j + (q.d < MINL ? 200 : 0) + line(q).filter(v => Object.values(hit).some(o => v.x > o[0] - 8 && v.x < o[0] + o[2] + 8 && v.y > o[1] - 8 && v.y < o[1] + o[3] + 8)).length * 5, b]; }));
+    const b = put(n, C.sort((x, y) => x[0] - y[0])[0][1]);
+    for (let i = 0; i < 60 && edge(b).d < MINL; i++) { const x = b[0] + w / 2 - a.x, y = b[1] + h / 2 - a.y, L = Math.hypot(x, y), [ux, uy] = L > 1 ? [x / L, y / L] : [p.t[3], p.t[4]], c = clampB(b[0] + ux * 5, b[1] + uy * 5, w, h); b[0] = c[0]; b[1] = c[1]; }
+    const q = edge(b); pts.push(...line(q)); arrow(q, true); return b;
+  };
   // 이름과 거리 카드. 더 온 센터가 있으면 모두 같은 크기의 한 줄, 없으면 선착대와 지휘팀을 두 줄로 크게
   const Z = X2.length ? 1.1 : 1.35;   // 한 줄 카드 크기
   const card = (n, p, t, role, v) => {
     const mini = !role || X2.length > 0, h = mini ? 44 * Z : v ? 84 : 54, kw = v ? wid(v, mini ? 22 * Z : 30, 900) + wid('km', mini ? 14 * Z : 17) + 5 : 0, w = mini ? wid(t, 21 * Z) + (v ? kw + 10 * Z : 0) + 30 * Z : Math.max(wid(t, 27), v ? wid(role, 17, 500) + 18 + kw : 0) + 40, cl = ([x, y]) => [Math.max(6, Math.min(MW - w - 6, x)), Math.max(6, Math.min(MH - h - 6, y)), w, h];
-    const [x, y] = best(n, [[p.x + 22, p.y - h / 2], [p.x - w - 22, p.y - h / 2], [p.x - w / 2, p.y + 22], [p.x - w / 2, p.y - h - 22], [p.x + 16, p.y + 16], [p.x - w - 16, p.y + 16], [p.x + 16, p.y - h - 16], [p.x - w - 16, p.y - h - 16], ...[34, 52, 72].flatMap(d => [[p.x + d, p.y - h / 2], [p.x + 10, p.y + d], [p.x - w - 10, p.y + d], [p.x + 10, p.y - h - d], [p.x - w - 10, p.y - h - d], [p.x - w - d, p.y - h / 2]])].map(cl));
+    const [x, y] = p.t ? tied(n, p, w, h) : best(n, [[p.x + 22, p.y - h / 2], [p.x - w - 22, p.y - h / 2], [p.x - w / 2, p.y + 22], [p.x - w / 2, p.y - h - 22], [p.x + 16, p.y + 16], [p.x - w - 16, p.y + 16], [p.x + 16, p.y - h - 16], [p.x - w - 16, p.y - h - 16], ...[34, 52, 72].flatMap(d => [[p.x + d, p.y - h / 2], [p.x + 10, p.y + d], [p.x - w - 10, p.y + d], [p.x + 10, p.y - h - d], [p.x - w - 10, p.y - h - d], [p.x - w - d, p.y - h / 2]])].map(cl));
     if (mini) {
-      dot(p.x, p.y, 9 * Z, YL, '#fff', 3 * Z); sh(.55); box(x, y, w, h, 12 * Z, NV); sh(0); box(x, y + 11 * Z, 4 * Z, h - 22 * Z, 2, YL); text(t, x + 15 * Z, y + 30 * Z, 21 * Z, '#fff');
+      if (!p.t) dot(p.x, p.y, 9 * Z, YL, '#fff', 3 * Z); sh(.55); box(x, y, w, h, 12 * Z, NV); sh(0); box(x, y + 11 * Z, 4 * Z, h - 22 * Z, 2, YL); text(t, x + 15 * Z, y + 30 * Z, 21 * Z, '#fff');
       if (v) { text('km', x + w - 14 * Z, y + 30 * Z, 14 * Z, YL, 700, 'right'); text(v, x + w - 14 * Z - 4 - wid('km', 14 * Z), y + 30 * Z, 22 * Z, YL, 900, 'right'); } return;
     }
-    dot(p.x, p.y, 11, YL, '#fff', 4); sh(.55); box(x, y, w, h, 14, NV); sh(0); box(x, y + 14, 5, h - 28, 3, YL); text(t, x + 20, y + 36, 27, '#fff');
+    if (!p.t) dot(p.x, p.y, 11, YL, '#fff', 4); sh(.55); box(x, y, w, h, 14, NV); sh(0); box(x, y + 14, 5, h - 28, 3, YL); text(t, x + 20, y + 36, 27, '#fff');
     if (v) { text(role, x + 20, y + 68, 17, '#b9c5de', 500); text('km', x + w - 20, y + 68, 17, YL, 700, 'right'); text(v, x + w - 25 - wid('km', 17), y + 68, 30, YL, 900, 'right'); }
   };
-  keepOut.push([s.x - 13, s.y - 13, 26, 26]); for (const q of X2) keepOut.push([q.x - 13, q.y - 13, 26, 26]);
-  if (f) { keepOut.push([f.x - 13, f.y - 13, 26, 26]); card('f', f, u.lb, '선착대', S.f.km1); } card('s', s, HQ.n, f ? '지휘팀' : '', S.f.km2);
+  if (!s.t) keepOut.push([s.x - 13, s.y - 13, 26, 26]); for (const q of X2) if (!q.t) keepOut.push([q.x - 13, q.y - 13, 26, 26]);
+  if (f) { if (!f.t) keepOut.push([f.x - 13, f.y - 13, 26, 26]); card('f', f, u.lb, '선착대', S.f.km1); } card('s', s, HQ.n, f ? '지휘팀' : '', S.f.km2);
   for (const q of X2) card('x' + q.e.k, q, q.e.lb, '', S.km?.[q.e.k]?.toFixed(1));
   // 바람 표시는 불어오는 쪽에 놓음 (서풍은 서쪽, 북풍은 북쪽)
   const wt = `${S.f.dir}풍`, wv = `${S.f.wind || '-'}m/s`, ww = 98 + wid(wt, 24) + wid(wv, 24, 500), WH = 60;
@@ -277,8 +289,9 @@ async function drawMap(live) {   // S.e: 손으로 고친 것 (at: 옮긴 자리
   const izf = 18.68 + (ed.iz || 0), iz = Math.min(19, Math.ceil(izf)), near2 = await layer('ins', [S.pos.x, S.pos.y, izf, IH].join(), IW, IH, q => tiles(q, gx(S.pos.x, iz), gy(S.pos.y, iz), iz, 2 ** (izf - iz), 0, 0, IW, IH, false)); if (id !== mseq) return;
   sh(.6); box(ins[0], ins[1], IW, IH, 18, '#fff'); sh(0); g.save(); g.beginPath(); g.roundRect(ins[0] + 4, ins[1] + 4, IW - 8, IH - 8, 14); g.clip(); g.drawImage(near2.c, ins[0], ins[1]); g.restore();
   flame(g, ins[0] + IW / 2, ins[1] + IH / 2, FK); box(ins[0] + 14, ins[1] + 14, wid('현장 확대', 18) + 24, 32, 16, NV); text('현장 확대', ins[0] + 26, ins[1] + 37, 18, '#fff');
-  // 불난 곳
-  dot(a.x, a.y, R * 2, 'rgba(255,70,30,.18)'); dot(a.x, a.y, R * 1.5, 'rgba(255,70,30,.32)'); sh(.6); dot(a.x, a.y, R, '#fff'); sh(0); flame(g, a.x, a.y - 1, .82 * FK);
+  // 불난 곳. 가까운 센터의 점은 불꽃을 가리지 않을 만큼 떨어졌으면 위에, 아니면 불꽃 밑에
+  const nd = on => { for (const q of [...X2, ...(f ? [f] : []), s]) if (q.t && q.t[2] >= R * .9 === on) dot(q.t[0], q.t[1], 8.5, YL, '#fff', 3.5); };
+  dot(a.x, a.y, R * 2, 'rgba(255,70,30,.18)'); dot(a.x, a.y, R * 1.5, 'rgba(255,70,30,.32)'); nd(false); sh(.6); dot(a.x, a.y, R, '#fff'); sh(0); flame(g, a.x, a.y - 1, .82 * FK); nd(true);
   if (S.f.dir) {
     const [x, y] = wd; sh(.45); box(x, y, ww, WH, 30, NV); sh(0); dot(x + 32, y + 30, 21, YL);
     g.save(); g.translate(x + 32, y + 30); g.rotate((DIR.indexOf(S.f.dir) * 45 + 90) * Math.PI / 180); g.strokeStyle = '#0d1a36'; g.lineWidth = 4.5; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(-11, 0); g.lineTo(11, 0); g.moveTo(3, -8); g.lineTo(11, 0); g.lineTo(3, 8); g.stroke(); g.restore();

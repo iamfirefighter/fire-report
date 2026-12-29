@@ -62,7 +62,14 @@ const NONE = ['no', 'law', 'target', 'bld', 'own', 'occ', 'cause', 'loss', 'ins'
 const NP = () => Array(8).fill('');   // 한 사람. 0 성명, 1 성별/나이, 2 거주지, 3 상태, 4 비고, 5 부상정도, 6 이송병원, 7 이송구급대
 const fresh = () => ({ f: { date: local(new Date()), rdate: local(new Date()) + 'T' + p2(new Date().getHours()) + ':' + p2(new Date().getMinutes()), unit: '' }, p: PP.map(() => 0), v: VV.map(() => 0), a: TPF.map(q => ({ t: '', x: q[1] })), vic: [NP()], e: {}, pos: null });
 let S = fresh(), pics = [], mapB = null, mapOwn = false;
-const tm = s => { const m = String(s ?? '').trim().match(/^(\d{1,2}):?(\d{2})$/); return m && +m[1] < 24 && +m[2] < 60 ? p2(+m[1]) + ':' + m[2] : ''; };
+// 1130, 11:30, 11.30, 11시30분, 오후 1시 5분, １１３０ 을 모두 읽음
+const tm = s => {
+  const t = String(s ?? '').normalize('NFKC').trim(), m = /^(\d{1,2})[:.;]?(\d{2})$/.exec(t) || /^(\d{1,2})\s*[:.;]\s*(\d{2})$/.exec(t); if (m) return +m[1] < 24 && +m[2] < 60 ? p2(+m[1]) + ':' + m[2] : '';
+  const k = /^(오전|오후)?\s*(\d{1,2})\s*(?:시\s*(?:(\d{1,2})\s*분?)?|[:.]\s*(\d{2}))$/.exec(t); if (!k) return '';
+  let h = +k[2]; const n = +(k[3] || k[4] || 0); if (k[1] && (h < 1 || h > 12) || h > 23 || n > 59) return ''; if (k[1] === '오후' && h < 12) h += 12; if (k[1] === '오전' && h === 12) h = 0; return p2(h) + ':' + p2(n);
+};
+const tBad = v => String(v ?? '').trim() && !tm(v), tMsg = L => L.length ? `${L.map(v => `"${v}"`).join(', ')} 시각을 읽지 못했습니다. 1130처럼 숫자 네 개로 치세요` : '';
+const tChk = () => { say('t0st', tMsg([S.f.t0].filter(tBad)), 1); say('tst', tMsg(S.a.map(a => a.t).filter(tBad)), 1); };
 const mins = t => t ? +t.slice(0, 2) * 60 + +t.slice(3) : NaN;
 const since = t => (mins(tm(t)) - mins(tm(S.f.t0)) + 1440) % 1440;           // 신고부터 몇 분 뒤인지 (자정 넘어도 맞음)
 const sortA = () => { const L = S.a.filter(a => tm(a.t)), k = a => isNaN(since(a.t)) ? mins(tm(a.t)) : since(a.t); L.sort((a, b) => k(a) - k(b)); let n = 0; S.a = S.a.map(a => tm(a.t) ? L[n++] : a); command(); };   // 시각이 있는 줄끼리만 차례를 맞추고, 빈 줄은 제자리에 둠
@@ -119,17 +126,22 @@ async function places(q) {   // 관할 안에 있으면 관할 것만, 없으면
   const L = [...await place(`${CT} ${q}`), ...await place(q)].filter((p, i, a) => a.findIndex(x => x.place_name === p.place_name && x.address_name === p.address_name) === i);
   const N = L.filter(p => p.address_name.includes(HQ.sg)); return (N.length ? N : L).slice(0, 6);
 }
-async function lookup(pk) {
+// 새 주소를 찾기 전에는 앞 주소의 위치도, 거리, 건물이 보고서에 남지 않게 지움
+function noPos() { S.pos = null; S.km = {}; S.kp = ''; S.f.road = S.f.km1 = S.f.km2 = ''; if (S.f.bld && S.f.bld === S.bAuto) { S.f.bld = S.bAuto = ''; buildings = []; $('bpw').hidden = true; } if (!mapOwn) { mseq++; setMap(null); } }
+// 뒤에서 하고 있는 일. 한글 파일을 받을 때 끝나기를 기다림
+const JOBS = new Map(), job = (n, p) => { const k = {}; JOBS.set(k, [n, p]); const z = () => JOBS.delete(k); p.then(z, z); return p; };
+const lookup = pk => job('주소', lookup0(pk));
+async function lookup0(pk) {
   if (!pk?.place_name) pk = null; const id = ++seq, q = (S.f.addr || '').trim(); $('pk').innerHTML = ''; if (!q) { say('ast', '주소를 먼저 넣어 주세요', 1); return; }
   say('ast', '주소를 찾는 중입니다'); const note = [];
   try { await stations(); } catch (e) { if (id === seq) say('ast', '카카오에 연결하지 못했습니다. 거리와 위치도는 직접 넣어 주세요', 1); return; }
   if (!pk && !isAddr(q)) {
     PK = await places(q); if (id !== seq) return; const same = PK.filter(p => p.place_name.replace(/\s/g, '') === q.replace(/\s/g, ''));
     if (PK.length === 1 || same.length === 1) pk = same[0] || PK[0];
-    else if (PK.length) { S.pos = null; $('pk').innerHTML = PK.map((p, i) => `<button type="button" data-pk="${i}"><b>${E(p.place_name)}</b><br>${E(p.address_name)}</button>`).join(''); say('ast', '여러 곳이 나왔습니다. 맞는 곳을 눌러 주세요'); draw(); return; }
+    else if (PK.length) { noPos(); form(); $('pk').innerHTML = PK.map((p, i) => `<button type="button" data-pk="${i}"><b>${E(p.place_name)}</b><br>${E(p.address_name)}</button>`).join(''); say('ast', '여러 곳이 나왔습니다. 맞는 곳을 눌러 주세요'); draw(); return; }
   }
   const g = pk ? { ...(await geo(pk.address_name) || { address_name: pk.address_name }), x: pk.x, y: pk.y } : await geo(/충남|충청/.test(q) || q.includes(CT) ? q : `충남 ${HQ.sg} ${q}`); if (id !== seq) return;
-  if (!g) { S.pos = null; say('ast', '카카오에서 찾지 못했습니다. 지번이나 장소 이름을 확인해 주세요', 1); draw(); return; }
+  if (!g) { noPos(); form(); say('ast', '카카오에서 찾지 못했습니다. 지번이나 장소 이름을 확인해 주세요', 1); draw(); return; }
   const n = await near(g.x, g.y), strip = s => (s || '').replace(/^(충남|충청남도)\s*/, ''), J = g.address || n?.address, R = g.road_address || n?.road_address;
   if (id !== seq) return;
   S.pos = { x: +g.x, y: +g.y }; S.e = {}; S.f.addr = strip(J?.address_name || g.address_name); S.f.road = strip(pk ? pk.road_address_name : R?.address_name); if (pk) note.push(`찾은 곳: ${pk.place_name}`); if (!S.f.road) note.push('도로명 주소가 없는 곳입니다');
@@ -409,8 +421,22 @@ async function crop(file, w, h) {   // 칸 비율에 맞게 가운데를 잘라 
   const u = URL.createObjectURL(file), i = new Image(); i.src = u; await i.decode(); const r = Math.max(w / i.naturalWidth, h / i.naturalHeight), c = document.createElement('canvas'); c.width = w; c.height = h;
   c.getContext('2d').drawImage(i, (w - i.naturalWidth * r) / 2, (h - i.naturalHeight * r) / 2, i.naturalWidth * r, i.naturalHeight * r); URL.revokeObjectURL(u); return new Promise(r => c.toBlob(r, 'image/jpeg', .88));
 }
-async function addPics(files) { for (const f of files) { if (pics.length >= 8) break; try { const b = await crop(f, 1128, 700); pics.push({ b, u: URL.createObjectURL(b) }); } catch (e) { say('sst', '열 수 없는 사진이 있습니다', 1); } } showPics(); draw(); }
-const showPics = () => $('pl').innerHTML = pics.map((p, i) => `<button type="button" data-pd="${i}">사진 ${i + 1} 빼기</button>`).join('');
+async function addPics(files) {
+  let bad = 0, n = 0, cut = 0; say('pst', '사진을 넣는 중입니다');
+  for (const f of files) if (pics.length > 7) cut++; else try { const b = await crop(f, 1128, 700); if (!b) throw 0; pics.push({ b, u: URL.createObjectURL(b) }); n++; } catch (e) { bad++; }
+  showPics(); draw();
+  say('pst', [bad ? `${bad}장은 열 수 없어 뺐습니다. 아이폰 사진(HEIC)이면 JPG로 바꿔서 넣어 주세요` : '', cut ? `사진은 8장까지 들어갑니다. ${cut}장은 넣지 않았습니다` : ''].filter(Boolean).join(' / ') || `${n}장을 넣었습니다`, bad || cut);
+}
+const showPics = () => { $('pl').innerHTML = pics.map((p, i) => `<button type="button" data-pd="${i}">사진 ${i + 1} 빼기</button>`).join(''); keepPics(); };
+// 사진은 이 기기 안에만 따로 적어 둠. 새로 열어도 남고, 모두 지우기를 누르면 같이 지워짐
+const idb = f => new Promise((ok, no) => { const q = indexedDB.open('report_pics', 1); q.onupgradeneeded = () => q.result.createObjectStore('p'); q.onerror = no; q.onsuccess = () => { const d = q.result, t = d.transaction('p', 'readwrite'), r = f(t.objectStore('p')); t.oncomplete = () => { d.close(); ok(r.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }; });
+let picQ = Promise.resolve();
+const keepPics = () => { S.pn = pics.length; S.mo = mapOwn ? 1 : 0; const v = { p: pics.map(p => p.b), m: mapOwn ? mapB : null }; picQ = picQ.then(() => idb(o => v.p.length || v.m ? o.put(v, KEY('report_pics')) : o.delete(KEY('report_pics')))).catch(() => {}); };
+async function loadPics() {
+  if (!S.pn && !S.mo) return; const S0 = S; let v = null; try { v = await idb(o => o.get(KEY('report_pics'))); } catch (e) {} if (S !== S0) return;
+  if (v?.m && !mapOwn) { mapOwn = true; mseq++; setMap(v.m); } if (v?.p?.length && !pics.length) pics = v.p.map(b => ({ b, u: URL.createObjectURL(b) }));
+  if (pics.length < (S.pn || 0) || S.mo && !mapOwn) say('pst', '넣었던 사진이 남아 있지 않습니다. 다시 넣어 주세요', 1); showPics(); draw();
+}
 
 // ---------- 보고서 글 ----------
 const day = s => { if (!s) return ''; const d = new Date(s.slice(0, 10) + 'T00:00'); return `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}.(${'일월화수목금토'[d.getDay()]})`; };
@@ -519,7 +545,7 @@ function showQk() {
   $('xns').innerHTML = R.map(s => `<button type="button" data-xn="${s.k}" aria-pressed="${X.includes(s.k)}">${X.includes(s.k) ? '' : '+ '}${s.k}대</button>`).join('') + (X.length < R.length ? '<button type="button" data-xn="*">모두</button>' : '') + '<button type="button" data-oa="">+ 다른 곳</button>';
   $('add').innerHTML = TPL.map((q, i) => S.a.some(a => q[2].test(a.x)) || (i === 3 && S.mg && cmdArr()) ? '' : `<button type="button" data-q="${i}">+ ${q[0]}</button>`).join('') + (isF() && !S.a.some(a => /산림재난대응단/.test(a.x)) ? '<button type="button" data-q="forest">+ 산림재난대응단</button>' : '') + '<button type="button" data-q="new">+ 줄 추가</button>';
 }
-const acts = () => { $('acts').innerHTML = S.a.map((a, i) => `<div class="act"><input data-a="${i},t" value="${E(a.t)}" class="${tm(a.t) ? '' : 'need'}" placeholder="시각" inputmode="numeric" aria-label="시각"><textarea rows="1" data-a="${i},x" aria-label="내용">${E(a.x)}</textarea><button type="button" data-del="${i}" aria-label="줄 지우기">✕</button></div>`).join(''); showQk(); };
+const acts = () => { $('acts').innerHTML = S.a.map((a, i) => `<div class="act"><input data-a="${i},t" value="${E(a.t)}" class="${tm(a.t) ? '' : 'need'}" placeholder="시각" inputmode="numeric" aria-label="시각"><textarea rows="1" data-a="${i},x" aria-label="내용">${E(a.x)}</textarea><button type="button" data-del="${i}" aria-label="줄 지우기">✕</button></div>`).join(''); tChk(); showQk(); };
 // 법정/비법정: 화재발생대상 분류표에서 건축물대장 용도나 사고 종류로 찾아 골라 둠. 못 찾으면 비워 두고, 손으로 바꾼 것은 그대로 둠
 const LAW = [['위험물', '위험물,가스제조소등'], ['공동주택', '공동주택'], ['판매시설', '판매시설'], ['업무시설', '업무시설'], ['운수시설', '운수시설'], ['장례', '장례식장'], ['발전시설', '발전시설'], ['종교시설', '종교시설'], ['의료시설', '의료시설'], ['위락시설', '위락시설'], ['숙박시설', '숙박시설'], ['교정', '교정 및 군사시설'], ['공장', '공장시설'], ['교육연구', '교육연구시설'], ['창고', '창고시설'], ['동물및식물', '동물 및 식물관련시설'], ['분뇨', '분뇨 및 쓰레기 처리시설'], ['근린생활', '근린생활시설'], ['운동시설', '운동시설'], ['문화재', '문화재'], ['관광휴게', '관광 휴게시설'], ['자동차관련', '항공기 및 자동차 관련시설'], ['문화및집회', '문화 및 집회시설'], ['수련시설', '수련시설'], ['노유자', '노유자시설'], ['묘지', '묘지 관련시설']];
 function lawOf() {
@@ -618,7 +644,13 @@ async function hwpx() {
   z.file('Contents/section0.xml', s); z.file('Contents/content.hpf', hpf.replace('{{ITEMS}}', items.join(''))); z.remove('Contents/row.txt'); z.file('mimetype', 'application/hwp+zip', { compression: 'STORE' });
   return z.generateAsync({ type: 'blob', mimeType: 'application/hwp+zip', compression: 'DEFLATE' });
 }
+let now = null;   // 기다리는 중에 한 번 더 누르면 바로 받음
 async function save() {
+  if (now) return now();
+  if (JOBS.size) {
+    say('sst', `${[...new Set([...JOBS.values()].map(j => j[0]))].join(', ')} 작업이 끝나면 저절로 받아집니다. 지금 바로 받으려면 한 번 더 누르세요`);
+    await Promise.race([(async () => { while (JOBS.size) await Promise.allSettled([...JOBS.values()].map(j => j[1])); })(), new Promise(r => { now = r; setTimeout(r, 45000); })]); now = null;
+  }
   try {
     const b = await hwpx(), a = document.createElement('a'), v = (S.f.addr || '').match(/\S+리/); a.href = URL.createObjectURL(b); a.download = `${TYN[S.ty || '']}상황보고서_${(S.f.date || '').slice(2).replace(/-/g, '')}${v ? '_' + v[0] : ''}.hwpx`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4);
     const n = draw(); say('sst', n ? `받았습니다. 빈칸 ${n}개는 한글에서 채워 주세요` : '받았습니다');
@@ -630,11 +662,13 @@ const go = v => { document.body.dataset.v = v; document.querySelectorAll('nav bu
 steps('ppl', PP, 'p'); steps('veh', VV, 'v'); 
 $('unit').innerHTML = '<option value="">가까운 순서로 자동</option>' + ST.map(s => `<option value="${s.k}">${s.lb}</option>`).join('');
 $('find').onclick = lookup; $('save').onclick = save;
-$('pf').onchange = e => { addPics([...e.target.files]); e.target.value = ''; };
-$('mf').onchange = async e => { const f = e.target.files[0]; if (!f) return; mapOwn = true; mseq++; setMap(await crop(f, MW, MH)); };
+$('pf').onchange = e => { const L = [...e.target.files]; e.target.value = ''; if (L.length) job('사진', addPics(L)); };
+async function ownMap(f) { let b = null; try { b = await crop(f, MW, MH); } catch (e) {} if (!b) { $('mf').value = ''; say('pst', '위치도로 넣은 사진을 열 수 없습니다. JPG로 바꿔서 넣어 주세요', 1); return; } mapOwn = true; mseq++; setMap(b); keepPics(); draw(); say('pst', '위치도를 넣은 사진으로 바꿨습니다'); }
+$('mf').onchange = e => { const f = e.target.files[0]; if (f) job('사진', ownMap(f)); };
 $('mk').onclick = () => { S.f.sum = ''; delete S.sl; draw(); form(); };
 $('sum').addEventListener('click', e => { const t = e.target, c = t.selectionStart; if (c !== t.selectionEnd) return; for (const m of blanks(t.value)) if (c >= m.index && c <= m.index + m[0].length) return t.setSelectionRange(m.index, m.index + m[0].length); });   // 빈칸을 누르면 통째로 골라져 바로 고쳐 쓸 수 있음
-let sure = 0; $('clr').onclick = e => { if (!sure) { sure = 1; e.target.textContent = '한 번 더 누르면 지워집니다'; setTimeout(() => { sure = 0; e.target.textContent = '모두 지우기'; }, 4000); return; } seq++; mseq++; S = fresh(); tyUI(); pics.forEach(p => URL.revokeObjectURL(p.u)); pics = []; mapOwn = false; buildings = []; $('bpw').hidden = true; ['ast', 'wst', 'sst'].forEach(i => say(i, '')); $('pk').innerHTML = ''; setMap(null); showPics(); form(); $('in').scrollTop = 0; };
+function wipe() { seq++; mseq++; S = fresh(); tyUI(); pics.forEach(p => URL.revokeObjectURL(p.u)); pics = []; mapOwn = false; $('mf').value = ''; buildings = []; $('bpw').hidden = true; ['ast', 'wst', 'sst', 'pst'].forEach(i => say(i, '')); $('pk').innerHTML = ''; setMap(null); showPics(); form(); $('in').scrollTop = 0; }
+let sure = 0; $('clr').onclick = e => { if (!sure) { sure = 1; e.target.textContent = '한 번 더 누르면 지워집니다'; setTimeout(() => { sure = 0; e.target.textContent = '모두 지우기'; }, 4000); return; } wipe(); };
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const D = b.dataset;
   if (D.go) go(D.go);
@@ -668,11 +702,12 @@ $('in').addEventListener('change', async e => {
   const t = e.target, D = t.dataset;
   if (t.id === 't0') { const v = tm(t.value); if (v) t.value = v; if (t.id === 't0' && v) { S.f.t0 = v; const o = S.a.find(a => /^신고접수/.test(a.x)); if (o) o.t = v; sortA(); acts(); } }
   if (D.own) { const k = D.own, o = t.value === '*', tmp = t.querySelector('[data-tmp]')?.value === S.f[k]; (S.own ||= {})[k] = o ? 1 : 0; S.f[k] = $(k).value = o ? (tmp ? S.f[k] : '') : t.value; draw(); if (o) $(k).focus(); }
+  if (t.id === 't0' || D.a?.endsWith(',t')) tChk();
   if (['t0', 'date'].includes(t.id)) draw();
-  if (['t0', 'date'].includes(t.id) && S.pos) { await weather(); form(); makeMap(); }
+  if (['t0', 'date'].includes(t.id) && S.pos) { await job('날씨', weather()); form(); makeMap(); }
   if (D.a?.endsWith(',t')) { const v = tm(t.value); if (v) S.a[+D.a.split(',')[0]].t = t.value = v; draw(); }
   if (t.id === 'bp' && t.value) { S.use = buildings[t.value].u; S.f.bld = S.bAuto = buildings[t.value].t; S.bOld = false; form(); }
-  if (t.id === 'addr') { S.pos = null; S.f.road = S.f.km1 = S.f.km2 = ''; form(); lookup(); }
+  if (t.id === 'addr') { noPos(); form(); lookup(); }
   if (t.id === 'unit') { S.uMan = !!t.value; if (t.value) setUnit(t.value); form(); reUnit(); }
   if (t.id === 'dir' && S.e.at) delete S.e.at.w;   // 풍향이 바뀌면 바람 표시도 그쪽으로
   if (['km1', 'km2', 'wind', 'dir'].includes(t.id)) makeMap();
@@ -769,6 +804,13 @@ function ckShow() {
 const ckSoon = () => { clearTimeout(ckT); ckT = setTimeout(ckShow, 700); };   // 치는 동안에는 기다림
 $('ckl').onclick = e => { const f = CK[e.target.dataset.ck]; if (!f) return; if (f.o[f.k] !== f.t) return ckShow(); if (f.r) { f.o[f.k] = f.t.slice(0, f.i) + f.r + f.t.slice(f.i + f.n); form(); showVic(); ckShow(); return; } go('in'); const el = f.el(); if (el) { el.focus(); el.setSelectionRange?.(f.i, f.i + f.n); el.scrollIntoView({ block: 'center' }); } };
 $('otx').onclick = () => $('otd').close(); $('otf').onsubmit = e => { e.preventDefault(); addOt($('ott').value); };
+// 쓰던 보고서가 남아 있고 마지막으로 쓴 지 30분이 넘었으면, 이어 쓸지 새로 쓸지 물어봄 (여럿이 쓰는 PC에서 앞사람 것이 섞이지 않게)
+for (const n of ['input', 'change', 'click']) $('in').addEventListener(n, () => { S.ts = Date.now(); }, true);
+function askOld() {
+  const f = S.f, used = f.addr || f.writer || f.t0 || f.kind || S.pn || S.a.some(a => tm(a.t)); if (!hqId || !used || Date.now() - (S.ts || 0) < 18e5) return;
+  $('olt').textContent = [`${TYN[S.ty || '']} 보고서`, f.date && day(f.date), f.addr, f.writer && `작성자 ${f.writer}`].filter(Boolean).join(' / '); $('old').showModal();
+}
+$('oly').onclick = () => $('old').close(); $('oln').onclick = () => { wipe(); $('old').close(); }; $('old').addEventListener('close', () => { S.ts = Date.now(); keep(); });
 // ---------- 시작 ----------
 (async () => {
   try { const d = JSON.parse(localStorage.getItem(KEY('report_draft')) || 'null'); if (d?.v?.length === 7) d.v.splice(3, 0, 0, 0);   // 사다리, 굴절이 없던 때 적어 둔 것
@@ -777,6 +819,6 @@ $('otx').onclick = () => $('otd').close(); $('otf').onsubmit = e => { e.preventD
     if (d?.p?.length === 5) d.p.splice(4, 0, 0);   // 산림재난대응단이 없던 때 적어 둔 것
     if (d?.ty && !d.vic) for (const k of NONE) if (d.f?.[k] === '해당 없음') d.f[k] = '';   // 앞 판에서 채워 둔 것
     if (d?.f) S = { ...fresh(), ...d, p: PP.map((_, i) => d.p?.[i] || 0), v: VV.map((_, i) => d.v?.[i] || 0) }; if (HQ.tg && S.f.unit === MAIN) merge(true); if (S.ty) cmdTxt(); else command(); } catch (e) {}
-  tyUI(); form(); go('in'); if (S.wr && S.wr === AT() + S.f.addr && !S.f.alert) alertAgain(); if (S.pos) { makeMap(); } stations().then(() => { if (S.pos && !mapB) makeMap(); }).catch(() => {});
+  tyUI(); form(); go('in'); loadPics(); askOld(); if (S.wr && S.wr === AT() + S.f.addr && !S.f.alert) alertAgain(); if (S.pos) { makeMap(); } stations().then(() => { if (S.pos && !mapB) makeMap(); }).catch(() => {});
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

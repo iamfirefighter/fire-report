@@ -334,6 +334,11 @@ async function drawMap(live) {   // S.e: 손으로 고친 것 (at: 옮긴 자리
   const izf = 18.68 + (ed.iz || 0), iz = Math.min(19, Math.ceil(izf)), near2 = await layer('ins', [S.pos.x, S.pos.y, izf, IH].join(), IW, IH, q => tiles(q, gx(S.pos.x, iz), gy(S.pos.y, iz), iz, 2 ** (izf - iz), 0, 0, IW, IH, false)); if (id !== mseq) return;
   sh(.6); box(ins[0], ins[1], IW, IH, 18, '#fff'); sh(0); g.save(); g.beginPath(); g.roundRect(ins[0] + 4, ins[1] + 4, IW - 8, IH - 8, 14); g.clip(); g.drawImage(near2.c, ins[0], ins[1]); g.restore();
   if (S.ty) badge(g, ins[0] + IW / 2, ins[1] + IH / 2, 28 * FK); else flame(g, ins[0] + IW / 2, ins[1] + IH / 2, FK); box(ins[0] + 14, ins[1] + 14, wid('현장 확대', 18) + 24, 32, 16, NV); text('현장 확대', ins[0] + 26, ins[1] + 37, 18, '#fff');
+  // 주소 상자: 사고 난 곳 표시 바로 곁의 빈 자리에 놓음. 화재 빨강, 구조 파랑, 구급 초록
+  const ad = String(S.f.addr || '').trim(); if (ad) {
+    const az = Math.min(25, 25 * 520 / wid(ad, 25)), w = wid(ad, az) + 36, h = 46, r = R * 2 + 8, B = [[a.x - w / 2, a.y + r], [a.x - w / 2, a.y - r - h], [a.x + r, a.y - h / 2], [a.x - w - r, a.y - h / 2], [a.x + r * .7, a.y + r * .7], [a.x - w - r * .7, a.y + r * .7], [a.x + r * .7, a.y - r * .7 - h], [a.x - w - r * .7, a.y - r * .7 - h], ...[30, 60, 95].flatMap(d => [[a.x - w / 2, a.y + r + d], [a.x - w / 2, a.y - r - h - d], [a.x + r + d, a.y - h / 2], [a.x - w - r - d, a.y - h / 2], [a.x + r * .7 + d, a.y + r * .7 + d], [a.x - w - r * .7 - d, a.y + r * .7 + d], [a.x + r * .7 + d, a.y - r * .7 - h - d], [a.x - w - r * .7 - d, a.y - r * .7 - h - d]])];
+    const [x, y] = best('ad', B.map(p => clampB(...p, w, h))), col = { r: '#1766d6', e: '#12924a' }[S.ty] || '#e5202b'; sh(.55); box(x, y, w, h, 12, col); sh(0); box(x, y + 11, 5, h - 22, 3, '#fff'); text(ad, x + 20, y + 32, az, '#fff');
+  }
   // 불난 곳. 가까운 센터의 점은 불꽃을 가리지 않을 만큼 떨어졌으면 위에, 아니면 불꽃 밑에
   const nd = on => { for (const q of [...X2, ...(f ? [f] : []), s]) if (q.t && q.t[2] >= R * .9 === on) dot(q.t[0], q.t[1], 8.5, YL, '#fff', 3.5); };
   dot(a.x, a.y, R * 2, `rgba(${TK},${S.ty ? .28 : .18})`); dot(a.x, a.y, R * 1.5, `rgba(${TK},${S.ty ? .45 : .32})`); nd(false); sh(.6); dot(a.x, a.y, R, '#fff'); sh(0); if (S.ty) badge(g, a.x, a.y, R); else flame(g, a.x, a.y - 1, .82 * FK); nd(true);
@@ -352,7 +357,7 @@ async function drawMap(live) {   // S.e: 손으로 고친 것 (at: 옮긴 자리
 let mapU = ''; const setMap = b => { mapB = b; if (mapU) URL.revokeObjectURL(mapU); mapU = b ? URL.createObjectURL(b) : ''; draw(); };
 // ---------- 위치도 고치기 ----------
 let EC = null, mapV = null, PIN = null, DG = null, raf = 0;   // EC: 고치는 중인 그림판, PIN: 불난 곳을 옮기는 중
-const NM = { s: '소방서 이름표', f: '센터 이름표', ins: '확대 사진', w: '바람' };
+const NM = { s: '소방서 이름표', f: '센터 이름표', ins: '확대 사진', w: '바람', ad: '주소' };
 const edSay = t => { $('edh').textContent = t; }, edTip = () => edSay('이름표, 바람, 확대 사진을 끌어서 옮기세요. 빈 곳을 끌면 지도가 움직입니다');
 const edMode = () => { $('edb').hidden = !!PIN; $('edp').hidden = !PIN; EC.height = PIN && innerHeight > innerWidth ? 1500 : MH; };
 const freeMap = () => { const a = S.e.at || {}; S.e.at = { ...(a.ins && { ins: a.ins }), ...(a.w && { w: a.w }) }; };   // 지도가 바뀌면 이름과 거리는 다시 자동 자리로

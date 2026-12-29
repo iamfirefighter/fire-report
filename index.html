@@ -77,7 +77,7 @@ details{background:var(--bg);border-radius:16px;padding:16px;margin-bottom:12px}
 <div class="card"><h2>장소</h2><div class="g">
 <label>신고 건수<input id="calls" inputmode="numeric"></label><div><label>사고 종류<select id="kindS" data-own="kind"><option value="">고르기<option>창고화재<option>주택화재<option>공장화재<option>차량화재<option>비닐하우스화재<option>산불<option>기타화재<option value="*">직접 쓰기</select></label><input id="kind" aria-label="사고 종류 직접 쓰기" placeholder="예: 축사화재" hidden></div>
 <label class="w">주소<input id="addr" placeholder="주소나 장소 이름 (예: 추부면사무소)"></label></div>
-<button class="go" id="find" type="button">주소로 거리, 위치도, 기상, 건물 찾기</button><p class="st" id="ast" aria-live="polite"></p><div id="pk"></div>
+<button class="go" id="find" type="button">주소로 거리, 위치도, 기상, 건물 찾기</button><p class="st bad" id="mfw" style="word-break:keep-all">⚠ 주소를 새로 검색하면 위치도가 바뀝니다</p><p class="st" id="ast" aria-live="polite"></p><div id="pk"></div>
 <div class="g" style="margin-top:12px"><label class="w">도로명 주소<input id="road"></label><label class="w nf">자세한 위치 (없으면 비워 둠)<input id="spot" placeholder="예: ○○다리 아래 교각" autocomplete="off"></label>
 <label>선착대<select id="unit"></select></label><label>선착대 거리(km)<input id="km1" inputmode="decimal"></label><label>지휘팀 거리(km)<input id="km2" inputmode="decimal"></label></div></div>
 <div class="card"><h2 id="h2t">대상과 피해</h2><div class="g">
@@ -117,4 +117,4 @@ details{background:var(--bg);border-radius:16px;padding:16px;margin-bottom:12px}
 <div class="edg" id="edb"><button type="button" data-e="in">지도 크게</button><button type="button" data-e="outz">지도 작게</button><button type="button" data-e="iin">확대 사진 크게</button><button type="button" data-e="iout">확대 사진 작게</button><button type="button" data-e="fin">불꽃 크게</button><button type="button" data-e="fout">불꽃 작게</button><button type="button" data-e="pin">불난 곳 옮기기</button><button type="button" data-e="rst">처음대로</button></div>
 <div class="edg" id="edp" hidden><button type="button" class="y" data-e="set">여기로 정하기</button><button type="button" data-e="no">취소</button></div></dialog>
 <nav><button type="button" data-go="in">입력</button><button type="button" data-go="out">보고서</button></nav>
-<script src="jszip.min.js"></script><script src="app.js?v=51"></script></body></html>
+<script src="jszip.min.js"></script><script src="app.js?v=52"></script></body></html>

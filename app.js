@@ -670,7 +670,9 @@ steps('ppl', PP, 'p'); steps('veh', VV, 'v');
 $('unit').innerHTML = '<option value="">가까운 순서로 자동</option>' + ST.map(s => `<option value="${s.k}">${s.lb}</option>`).join('');
 $('find').onclick = lookup; $('save').onclick = save;
 $('pf').onchange = e => { const L = [...e.target.files]; e.target.value = ''; if (L.length) job('사진', addPics(L)); };
-async function ownMap(f) { let b = null; try { b = await crop(f, MW, MH); } catch (e) {} if (!b) { $('mf').value = ''; say('pst', '위치도로 넣은 사진을 열 수 없습니다. JPG로 바꿔서 넣어 주세요', 1); return; } mapOwn = true; mseq++; setMap(b); keepPics(); draw(); say('pst', '위치도를 넣은 사진으로 바꿨습니다'); }
+// 주소를 바꾸면 직접 넣은 위치도는 빼고 새 주소로 다시 그림. 주소보다 위치도를 먼저 넣은 경우(S.mA가 빈 것)는 그대로 둠
+function dropOwn() { if (!mapOwn) return; if (!S.mA) { S.mA = S.f.addr; return; } mapOwn = false; S.mA = ''; $('mf').value = ''; keepPics(); say('pst', '주소가 바뀌어 직접 넣은 위치도를 뺐습니다'); }
+async function ownMap(f) { let b = null; try { b = await crop(f, MW, MH); } catch (e) {} if (!b) { $('mf').value = ''; say('pst', '위치도로 넣은 사진을 열 수 없습니다. JPG로 바꿔서 넣어 주세요', 1); return; } mapOwn = true; S.mA = S.f.addr || ''; mseq++; setMap(b); keepPics(); draw(); say('pst', '위치도를 넣은 사진으로 바꿨습니다'); }
 $('mf').onchange = e => { const f = e.target.files[0]; if (f) job('사진', ownMap(f)); };
 $('mk').onclick = () => { S.f.sum = ''; delete S.sl; draw(); form(); };
 $('sum').addEventListener('click', e => { const t = e.target, c = t.selectionStart; if (c !== t.selectionEnd) return; for (const m of blanks(t.value)) if (c >= m.index && c <= m.index + m[0].length) return t.setSelectionRange(m.index, m.index + m[0].length); });   // 빈칸을 누르면 통째로 골라져 바로 고쳐 쓸 수 있음
@@ -722,7 +724,7 @@ $('in').addEventListener('change', async e => {
   if (['t0', 'date'].includes(t.id) && S.pos) { await job('날씨', weather()); form(); makeMap(); }
   if (D.a?.endsWith(',t')) { const v = tm(t.value); if (v) S.a[+D.a.split(',')[0]].t = t.value = v; draw(); }
   if (t.id === 'bp' && t.value) { S.use = buildings[t.value].u; S.f.bld = S.bAuto = buildings[t.value].t; S.bOld = false; form(); }
-  if (t.id === 'addr') { noPos(); form(); lookup(); }
+  if (t.id === 'addr') { dropOwn(); noPos(); form(); lookup(); }
   if (t.id === 'unit') { S.uMan = !!t.value; if (t.value) setUnit(t.value); form(); reUnit(); }
   if (t.id === 'dir' && S.e.at) delete S.e.at.w;   // 풍향이 바뀌면 바람 표시도 그쪽으로
   if (['km1', 'km2', 'wind', 'dir'].includes(t.id)) makeMap();

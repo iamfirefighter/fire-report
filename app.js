@@ -69,7 +69,10 @@ const tm = s => {
   let h = +k[2]; const n = +(k[3] || k[4] || 0); if (k[1] && (h < 1 || h > 12) || h > 23 || n > 59) return ''; if (k[1] === '오후' && h < 12) h += 12; if (k[1] === '오전' && h === 12) h = 0; return p2(h) + ':' + p2(n);
 };
 const tBad = v => String(v ?? '').trim() && !tm(v), tMsg = L => L.length ? `${L.map(v => `"${v}"`).join(', ')} 시각을 읽지 못했습니다. 1130처럼 숫자 네 개로 치세요` : '';
-const tChk = () => { say('t0st', tMsg([S.f.t0].filter(tBad)), 1); say('tst', tMsg(S.a.map(a => a.t).filter(tBad)), 1); };
+// 날짜가 이상하면 알려만 줌 (막지 않음)
+const dMsg = () => { const d = S.f.date, t = tm(S.f.t0), n = new Date(); if (!d) return ''; return d > local(n) ? '신고 날짜가 오늘보다 뒤입니다. 날짜를 확인해 주세요' : t && new Date(`${d}T${t}`) - n > 6e5 ? '신고 시각이 지금보다 뒤입니다. 어제 신고가 아닌지 확인해 주세요' : ''; };
+const rMsg = () => { const d = S.f.date, t = tm(S.f.t0), r = S.f.rdate; return d && r && (t ? r < `${d}T${t}` : r.slice(0, 10) < d) ? '보고 일시가 신고보다 빠릅니다. 확인해 주세요' : ''; };
+const tChk = () => { say('t0st', tMsg([S.f.t0].filter(tBad)) || dMsg(), 1); say('rdst', rMsg(), 1); say('tst', tMsg(S.a.map(a => a.t).filter(tBad)), 1); };
 const mins = t => t ? +t.slice(0, 2) * 60 + +t.slice(3) : NaN;
 const since = t => (mins(tm(t)) - mins(tm(S.f.t0)) + 1440) % 1440;           // 신고부터 몇 분 뒤인지 (자정 넘어도 맞음)
 const sortA = () => { const L = S.a.filter(a => tm(a.t)), k = a => isNaN(since(a.t)) ? mins(tm(a.t)) : since(a.t); L.sort((a, b) => k(a) - k(b)); let n = 0; S.a = S.a.map(a => tm(a.t) ? L[n++] : a); command(); };   // 시각이 있는 줄끼리만 차례를 맞추고, 빈 줄은 제자리에 둠
@@ -140,7 +143,7 @@ async function lookup0(pk) {
     if (PK.length === 1 || same.length === 1) pk = same[0] || PK[0];
     else if (PK.length) { noPos(); form(); $('pk').innerHTML = PK.map((p, i) => `<button type="button" data-pk="${i}"><b>${E(p.place_name)}</b><br>${E(p.address_name)}</button>`).join(''); say('ast', '여러 곳이 나왔습니다. 맞는 곳을 눌러 주세요'); draw(); return; }
   }
-  const g = pk ? { ...(await geo(pk.address_name) || { address_name: pk.address_name }), x: pk.x, y: pk.y } : await geo(/충남|충청/.test(q) || q.includes(CT) ? q : `충남 ${HQ.sg} ${q}`); if (id !== seq) return;
+  const g = pk ? { ...(await geo(pk.address_name) || { address_name: pk.address_name }), x: pk.x, y: pk.y } : await geo(/충남|충청/.test(q) || SIDO.test(q) || q.includes(CT) ? q : `충남 ${HQ.sg} ${q}`); if (id !== seq) return;
   if (!g) { noPos(); form(); say('ast', '카카오에서 찾지 못했습니다. 지번이나 장소 이름을 확인해 주세요', 1); draw(); return; }
   const n = await near(g.x, g.y), strip = s => (s || '').replace(/^(충남|충청남도)\s*/, ''), J = g.address || n?.address, R = g.road_address || n?.road_address;
   if (id !== seq) return;
@@ -440,9 +443,12 @@ async function loadPics() {
 
 // ---------- 보고서 글 ----------
 const day = s => { if (!s) return ''; const d = new Date(s.slice(0, 10) + 'T00:00'); return `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}.(${'일월화수목금토'[d.getDay()]})`; };
+// 주소 맨 앞의 도 이름. 다른 도나 광역시면 그대로 두고, 충남이면 떼었다가 보고서에 한 번만 붙임
+const SIDO = /^(서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충북|전북|전남|경북|경남|제주|충청북도|전라[남북]도|경상[남북]도)(특별시|광역시|특별자치시|특별자치도|도|시)?(?=\s)/;
+const noCN = s => String(s || '').trim().replace(/^(충남|충청남도)\s*/, ''), withDo = s => SIDO.test(s) ? s : '충청남도 ' + s;
 function make() {
   const f = S.f, t0 = tm(f.t0), [fin, done] = { r: [4], e: [7, 5] }[S.ty]?.map(i => [tpl(S.ty)[i][0], tm((S.a.find(a => tpl(S.ty)[i][2].test(a.x)) || {}).t)]).find(q => q[1]) || ['완진', S.ty ? '' : tm((S.a.find(a => a.x === '완진') || {}).t)], cnt = (L, a) => { const n = a.reduce((x, y) => x + y, 0); return [n, L.map((k, i) => a[i] ? `${k.replace('/', '·')} ${a[i]}` : '').filter(Boolean).join(', ')]; };
-  const u = unit(), ca = cmdArr(), fa = firstArr() || (S.mg ? ca : null), mi = a => { const s = a ? since(a.t) : NaN; return isNaN(s) ? '' : `(${s}분)`; }, bare = (f.addr || '');
+  const u = unit(), ca = cmdArr(), fa = firstArr() || (S.mg ? ca : null), mi = a => { const s = a ? since(a.t) : NaN; return isNaN(s) ? '' : `(${s}분)`; }, bare = noCN(f.addr);
   const lot = bare.match(/(\S+리\s*(?:산\s*)?\d+(?:-\d+)?)$/), P = cnt(PP, S.p), V = cnt(VV, S.v), acts = [];
   for (const a of S.a) { const s = `(${tm(a.t) || '  :  '}) ${a.x}`; if (a.x === '완진' && acts.length && / 초진$/.test(acts[acts.length - 1])) acts[acts.length - 1] += '     ' + s; else acts.push(s); }
   const tw = bare.match(/^(.*?[읍면동](?:\s\S+리)?)(?=\s|$)/);
@@ -450,7 +456,7 @@ function make() {
     rdate: f.rdate ? `${day(f.rdate)} ${f.rdate.slice(11, 16)}` : '', writer: f.writer, boss: f.boss, t0, calls: f.calls, title: [tw && tw[1], f.kind, S.ty ? '' : `[${(f.date || f.rdate || '').slice(0, 4)}-제${f.no || '○○'}호 / ${f.law || '법정 OR 비법정'}]`].filter(Boolean).join(' '),
     when: `${day(f.date)} ${t0}(신고) ~ ${done ? `${done}(${fin})` : ''}`,
     first: [u || fa ? `선착대${u ? ' ' + u.lb : fa.x.split(' 현장 도착')[0].replace(/^선착대\s*/, '').replace(/^(?=.)/, ' ')} ${f.km1 ? f.km1 + 'km' : ''}${mi(fa)}` : '', ca || f.km2 ? `지휘팀 ${f.km2 ? f.km2 + 'km' : ''}${mi(ca)}` : ''].filter(Boolean).map(x => x.trim()).join(', '),
-    place: (f.road ? `충청남도 ${f.road}(${lot ? lot[1] : bare})` : bare ? `충청남도 ${bare}` : '') + (S.ty && f.spot && bare ? ' ' + f.spot : ''),
+    place: (f.road ? `${withDo(noCN(f.road))}(${lot ? lot[1] : bare})` : bare ? withDo(bare) : '') + (S.ty && f.spot && bare ? ' ' + f.spot : ''),
     target: f.target, bld: f.bld, own: f.own, occ: f.occ, cause: f.cause, sum: f.sum, hurt: f.hurt, loss: f.loss, ppl: `${P[0]}명${P[1] ? `(${P[1]})` : ''}`, veh: `${V[0]}대${V[1] ? `(${V[1]})` : ''}`,
     acts, ins: f.ins, press: f.press, fac: f.fac, wx: [f.sky, f.temp !== '' && f.temp != null ? f.temp + '℃' : '', f.hum ? f.hum + '%' : '', f.dir, f.wind !== '' && f.wind != null ? f.wind + '㎧' : '', '기상특보: ' + (f.alert || '')].filter(Boolean).join(' / ')
   };
@@ -647,6 +653,7 @@ async function hwpx() {
 let now = null;   // 기다리는 중에 한 번 더 누르면 바로 받음
 async function save() {
   if (now) return now();
+  sortA(); acts(); draw(); reUnit();   // 시각 칸에서 바로 눌러도 조치사항을 시간순으로
   if (JOBS.size) {
     say('sst', `${[...new Set([...JOBS.values()].map(j => j[0]))].join(', ')} 작업이 끝나면 저절로 받아집니다. 지금 바로 받으려면 한 번 더 누르세요`);
     await Promise.race([(async () => { while (JOBS.size) await Promise.allSettled([...JOBS.values()].map(j => j[1])); })(), new Promise(r => { now = r; setTimeout(r, 45000); })]); now = null;
@@ -697,12 +704,20 @@ document.addEventListener('click', e => {
   if (D.pd) { URL.revokeObjectURL(pics[D.pd].u); pics.splice(+D.pd, 1); showPics(); draw(); }
   if (D.f) { go('in'); const t = $(D.f); (t.hidden ? $(D.f + 'S') : t).scrollIntoView({ block: 'center' }); (t.hidden ? $(D.f + 'S') : D.f === 'acts' ? t.querySelector('.need') : D.f === 'pics' ? $('pf') : t.matches('input,select,textarea') ? t : t.querySelector('input'))?.focus(); }
 });
-$('in').addEventListener('input', e => { const t = e.target, D = t.dataset; if (F.includes(t.id)) S.f[t.id] = t.value; else if (D.n) { const [k, i] = D.n.split(','); S[k][i] = parseInt(t.value) || 0; } else if (D.a) { const [i, k] = D.a.split(','); S.a[i][k] = t.value.replace(/\n/g, ' '); if (k === 't') { t.classList.toggle('need', !tm(t.value)); if (/^\d{4}$/.test(t.value) && tm(t.value)) { S.a[i].t = t.value = tm(t.value); nextT(t); } } else if (/ 현장 도착/.test(t.value)) { const s = TPL[3][2].test(t.value) && ST.find(s => t.value.split(' 현장 도착')[0].includes(s.k)); if (s && S.a.find(a => TPL[3][2].test(a.x)) === S.a[i]) { S.f.unit = s.k; S.uMan = true; } else if (S.ty && !S.mg && !firstArr() && xk(S.a[i])) { S.f.unit = xk(S.a[i]); S.uMan = true; } } } else return; draw(); });
+// 숫자 칸에는 숫자만 들어감. 거리/습도/풍속은 점, 기온은 점과 빼기까지
+const NUM = { no: 0, calls: 0, km1: 1, km2: 1, hum: 1, wind: 1, temp: 2 };
+const dig = (v, k) => { let t = String(v ?? '').normalize('NFKC').replace(/[−–]/g, '-'); const neg = k === 2 && /^\s*-/.test(t); t = t.replace(k ? /[^\d.]/g : /\D/g, ''); const i = t.indexOf('.'); if (i >= 0) t = t.slice(0, i + 1) + t.slice(i + 1).replace(/\./g, ''); return (neg ? '-' : '') + t; };
+const numK = t => t.id in NUM ? NUM[t.id] : t.dataset.n ? 0 : null, numFix = t => { const k = numK(t); if (k === null) return; const v = dig(t.value, k); if (v !== t.value) t.value = v; };
+// 재산피해는 천원 단위. 1000 → 1,000천원, 100만원 → 1,000천원. 조사 중 같은 말은 그대로 둠
+const won = v => { const m = /^(\d[\d,]*)\s*(천원|만원|원)?\s*(\(?추정\)?)?$/.exec(String(v ?? '').normalize('NFKC').trim()); if (!m) return v; let n = +m[1].replace(/,/g, ''); if (m[2] === '만원') n *= 10; if (m[2] === '원') { if (n % 1000) return v; n /= 1000; } return n.toLocaleString('en-US') + '천원' + (m[3] ? '(추정)' : ''); };
+$('in').addEventListener('compositionend', e => { const t = e.target; if (numK(t) !== null) { numFix(t); t.dispatchEvent(new Event('input', { bubbles: true })); } });
+$('in').addEventListener('input', e => { const t = e.target, D = t.dataset; if (!e.isComposing) numFix(t); if (t.id in NUM) S.f[t.id] = dig(t.value, NUM[t.id]); else if (F.includes(t.id)) S.f[t.id] = t.value; else if (D.n) { const [k, i] = D.n.split(','); S[k][i] = parseInt(t.value) || 0; } else if (D.a) { const [i, k] = D.a.split(','); S.a[i][k] = t.value.replace(/\n/g, ' '); if (k === 't') { t.classList.toggle('need', !tm(t.value)); if (/^\d{4}$/.test(t.value) && tm(t.value)) { S.a[i].t = t.value = tm(t.value); nextT(t); } } else if (/ 현장 도착/.test(t.value)) { const s = TPL[3][2].test(t.value) && ST.find(s => t.value.split(' 현장 도착')[0].includes(s.k)); if (s && S.a.find(a => TPL[3][2].test(a.x)) === S.a[i]) { S.f.unit = s.k; S.uMan = true; } else if (S.ty && !S.mg && !firstArr() && xk(S.a[i])) { S.f.unit = xk(S.a[i]); S.uMan = true; } } } else return; draw(); });
 $('in').addEventListener('change', async e => {
   const t = e.target, D = t.dataset;
   if (t.id === 't0') { const v = tm(t.value); if (v) t.value = v; if (t.id === 't0' && v) { S.f.t0 = v; const o = S.a.find(a => /^신고접수/.test(a.x)); if (o) o.t = v; sortA(); acts(); } }
   if (D.own) { const k = D.own, o = t.value === '*', tmp = t.querySelector('[data-tmp]')?.value === S.f[k]; (S.own ||= {})[k] = o ? 1 : 0; S.f[k] = $(k).value = o ? (tmp ? S.f[k] : '') : t.value; draw(); if (o) $(k).focus(); }
-  if (t.id === 't0' || D.a?.endsWith(',t')) tChk();
+  if (['t0', 'date', 'rdate'].includes(t.id) || D.a?.endsWith(',t')) tChk();
+  if (t.id === 'loss' && won(t.value) !== t.value) { t.value = S.f.loss = won(t.value); draw(); }
   if (['t0', 'date'].includes(t.id)) draw();
   if (['t0', 'date'].includes(t.id) && S.pos) { await job('날씨', weather()); form(); makeMap(); }
   if (D.a?.endsWith(',t')) { const v = tm(t.value); if (v) S.a[+D.a.split(',')[0]].t = t.value = v; draw(); }

@@ -673,7 +673,7 @@ async function save() {
 const go = v => { document.body.dataset.v = v; document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-pressed', b.dataset.go === v)); };
 // 인원 수를 아직 모를 때: 보고서에 "조사 중"으로 나옴. 숫자를 고치면 저절로 꺼짐
 const t0u = e => { if (!e.target.closest('#pun')) return false; S.pu = S.pu ? 0 : 1; draw(); return true; };
-steps('ppl', PP, 'p'); steps('veh', VV, 'v'); 
+steps('ppl', PP, 'p'); $('ppl').insertAdjacentHTML('beforeend', '<div class="pu"><span aria-hidden="true">&nbsp;</span><button type="button" id="pun" aria-pressed="false">조사 중</button></div>'); steps('veh', VV, 'v'); 
 $('unit').innerHTML = '<option value="">가까운 순서로 자동</option>' + ST.map(s => `<option value="${s.k}">${s.lb}</option>`).join('');
 $('find').onclick = lookup; $('save').onclick = save;
 $('pf').onchange = e => { const L = [...e.target.files]; e.target.value = ''; if (L.length) job('사진', addPics(L)); };

@@ -457,7 +457,7 @@ function make() {
     when: `${day(f.date)} ${t0}(신고) ~ ${done ? `${done}(${fin})` : ''}`,
     first: [u || fa ? `선착대${u ? ' ' + u.lb : fa.x.split(' 현장 도착')[0].replace(/^선착대\s*/, '').replace(/^(?=.)/, ' ')} ${f.km1 ? f.km1 + 'km' : ''}${mi(fa)}` : '', ca || f.km2 ? `지휘팀 ${f.km2 ? f.km2 + 'km' : ''}${mi(ca)}` : ''].filter(Boolean).map(x => x.trim()).join(', '),
     place: (f.road ? `${withDo(noCN(f.road))}(${lot ? lot[1] : bare})` : bare ? withDo(bare) : '') + (S.ty && f.spot && bare ? ' ' + f.spot : ''),
-    target: f.target, bld: f.bld, own: f.own, occ: f.occ, cause: f.cause, sum: f.sum, hurt: f.hurt, loss: f.loss, ppl: `${P[0]}명${P[1] ? `(${P[1]})` : ''}`, veh: `${V[0]}대${V[1] ? `(${V[1]})` : ''}`,
+    target: f.target, bld: f.bld, own: f.own, occ: f.occ, cause: f.cause, sum: f.sum, hurt: f.hurt, loss: f.loss, ppl: S.pu ? '조사 중' : `${P[0]}명${P[1] ? `(${P[1]})` : ''}`, veh: `${V[0]}대${V[1] ? `(${V[1]})` : ''}`,
     acts, ins: f.ins, press: f.press, fac: f.fac, wx: [f.sky, f.temp !== '' && f.temp != null ? f.temp + '℃' : '', f.hum ? f.hum + '%' : '', f.dir, f.wind !== '' && f.wind != null ? f.wind + '㎧' : '', '기상특보: ' + (f.alert || '')].filter(Boolean).join(' / ')
   };
 }
@@ -581,6 +581,7 @@ const toUs = () => !!S.ty && S.f.to !== 'do';
 function draw() {
   ckSoon();
   $('to').options[0].textContent = HQ.n;
+  $('pun').setAttribute('aria-pressed', !!S.pu); $('ppl').classList.toggle('off', !!S.pu);
   $('bld').closest('label').hidden = isV(); $('bpw').hidden = !!S.ty || isV() || !buildings.length;
   autoLaw(); forest();
   syncSum(); const H = lay(make()).px; if (H !== MH) { MH = H; if (S.pos && !mapOwn) { if (mapB) freeMap(); clearTimeout(mapT); mapT = setTimeout(refit, 400); } }
@@ -670,6 +671,8 @@ async function save() {
 
 // ---------- 버튼 ----------
 const go = v => { document.body.dataset.v = v; document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-pressed', b.dataset.go === v)); };
+// 인원 수를 아직 모를 때: 보고서에 "조사 중"으로 나옴. 숫자를 고치면 저절로 꺼짐
+const t0u = e => { if (!e.target.closest('#pun')) return false; S.pu = S.pu ? 0 : 1; draw(); return true; };
 steps('ppl', PP, 'p'); steps('veh', VV, 'v'); 
 $('unit').innerHTML = '<option value="">가까운 순서로 자동</option>' + ST.map(s => `<option value="${s.k}">${s.lb}</option>`).join('');
 $('find').onclick = lookup; $('save').onclick = save;
@@ -685,7 +688,8 @@ let sure = 0; $('clr').onclick = e => { if (!sure) { sure = 1; e.target.textCont
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const D = b.dataset;
   if (D.go) go(D.go);
-  if (D.s) { const [k, i, n] = D.s.split(','); S[k][i] = Math.max(0, S[k][i] + +n); draw(); }
+  if (t0u(e)) return;
+  if (D.s) { const [k, i, n] = D.s.split(','); if (k === 'p') S.pu = 0; S[k][i] = Math.max(0, S[k][i] + +n); draw(); }
   if (D.xn) {   // 더 온 센터를 넣거나 뺌
     const X = extras().map(s => s.k), k = D.xn, add = k === '*' ? [...$('xns').querySelectorAll('[data-xn]')].map(b => b.dataset.xn).filter(q => q !== '*' && !X.includes(q)) : X.includes(k) ? [] : [k];
     if (add.length) { S.a.splice(afterArr(), 0, ...add.map(q => ({ t: '', x: q + '출동대 현장 도착' }))); } else S.a = S.a.filter(a => xk(a) !== k);
@@ -717,7 +721,7 @@ const numK = t => t.id in NUM ? NUM[t.id] : t.dataset.n ? 0 : null, numFix = t =
 // 재산피해는 천원 단위. 1000 → 1,000천원, 100만원 → 1,000천원. 조사 중 같은 말은 그대로 둠
 const won = v => { const m = /^(\d[\d,]*)\s*(천원|만원|원)?\s*(\(?추정\)?)?$/.exec(String(v ?? '').normalize('NFKC').trim()); if (!m) return v; let n = +m[1].replace(/,/g, ''); if (m[2] === '만원') n *= 10; if (m[2] === '원') { if (n % 1000) return v; n /= 1000; } return n.toLocaleString('en-US') + '천원' + (m[3] ? '(추정)' : ''); };
 $('in').addEventListener('compositionend', e => { const t = e.target; if (numK(t) !== null) { numFix(t); t.dispatchEvent(new Event('input', { bubbles: true })); } });
-$('in').addEventListener('input', e => { const t = e.target, D = t.dataset; if (!e.isComposing) numFix(t); if (t.id in NUM) S.f[t.id] = dig(t.value, NUM[t.id]); else if (F.includes(t.id)) S.f[t.id] = t.value; else if (D.n) { const [k, i] = D.n.split(','); S[k][i] = parseInt(t.value) || 0; } else if (D.a) { const [i, k] = D.a.split(','); S.a[i][k] = t.value.replace(/\n/g, ' '); if (k === 't') { t.classList.toggle('need', !tm(t.value)); if (/^\d{4}$/.test(t.value) && tm(t.value)) { S.a[i].t = t.value = tm(t.value); nextT(t); } } else if (/ 현장 도착/.test(t.value)) { const s = TPL[3][2].test(t.value) && ST.find(s => t.value.split(' 현장 도착')[0].includes(s.k)); if (s && S.a.find(a => TPL[3][2].test(a.x)) === S.a[i]) { S.f.unit = s.k; S.uMan = true; } else if (S.ty && !S.mg && !firstArr() && xk(S.a[i])) { S.f.unit = xk(S.a[i]); S.uMan = true; } } } else return; draw(); });
+$('in').addEventListener('input', e => { const t = e.target, D = t.dataset; if (!e.isComposing) numFix(t); if (t.id in NUM) S.f[t.id] = dig(t.value, NUM[t.id]); else if (F.includes(t.id)) S.f[t.id] = t.value; else if (D.n) { const [k, i] = D.n.split(','); if (k === 'p') S.pu = 0; S[k][i] = parseInt(t.value) || 0; } else if (D.a) { const [i, k] = D.a.split(','); S.a[i][k] = t.value.replace(/\n/g, ' '); if (k === 't') { t.classList.toggle('need', !tm(t.value)); if (/^\d{4}$/.test(t.value) && tm(t.value)) { S.a[i].t = t.value = tm(t.value); nextT(t); } } else if (/ 현장 도착/.test(t.value)) { const s = TPL[3][2].test(t.value) && ST.find(s => t.value.split(' 현장 도착')[0].includes(s.k)); if (s && S.a.find(a => TPL[3][2].test(a.x)) === S.a[i]) { S.f.unit = s.k; S.uMan = true; } else if (S.ty && !S.mg && !firstArr() && xk(S.a[i])) { S.f.unit = xk(S.a[i]); S.uMan = true; } } } else return; draw(); });
 $('in').addEventListener('change', async e => {
   const t = e.target, D = t.dataset;
   if (t.id === 't0') { const v = tm(t.value); if (v) t.value = v; if (t.id === 't0' && v) { S.f.t0 = v; const o = S.a.find(a => /^신고접수/.test(a.x)); if (o) o.t = v; sortA(); acts(); } }

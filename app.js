@@ -154,8 +154,8 @@ async function lookup0(pk) {
   const r = await Promise.allSettled([dists(), weather(), building(J)]); if (id !== seq) return;
   if (r[0].status === 'rejected') note.push('도로거리를 받지 못했습니다. 거리를 직접 넣어 주세요');
   if (!S.uMan && byKm().length) { const x = ST.filter(s => !S.km[s.k]).map(s => s.k + '대'), n = byKm()[0]; note.push(`가장 가까운 곳: ${n.k}대 ${S.km[n.k].toFixed(1)}km${x.length ? `. ${x.join(', ')}는 거리를 못 구해 빼고 골랐습니다` : ''}`); }
-  if (r[2].status === 'rejected') note.push('건축물대장을 받지 못했습니다'); else if (!buildings.length && !S.ty) note.push('건축물대장에 없는 곳입니다(미등재 건물일 수 있음)');
-  if (S.bOld) note.push('주소가 바뀌었습니다. 직접 쓴 대상과 건물구조를 확인해 주세요');
+  if (isV()) { /* 건물 안내 없음 */ } else if (r[2].status === 'rejected') note.push('건축물대장을 받지 못했습니다'); else if (!buildings.length && !S.ty) note.push('건축물대장에 없는 곳입니다(미등재 건물일 수 있음)');
+  if (S.bOld && !isV()) note.push('주소가 바뀌었습니다. 직접 쓴 대상과 건물구조를 확인해 주세요');
   form(); await makeMap(); if (id !== seq) return;
   if (!mapB) note.push('위성사진을 받지 못했습니다. 위치도를 직접 넣어 주세요');
   say('ast', note.length ? note.join(' / ') : '다 찾았습니다. 보고서에서 확인해 주세요', note.some(x => /못했|못 구해|바뀌었/.test(x)));
@@ -503,7 +503,9 @@ function syncSum() {
   t = t.replace(new RegExp(`선착대\\((?:○○|${ST.map(s => s.k).join('|')})(?:출동)?대\\)`), `선착대(${u ? u.k : '○○'}출동대)`);
   if (t !== S.f.sum) { S.f.sum = t; if ($('sum') !== document.activeElement) $('sum').value = t; }
 }
-const empty = k => !(S.ty && (NONE.includes(k) || k === 'hurt' && S.ty === 'r')) && (S.f[k] == null || S.f[k] === '' || k === 'sum' && blanks(S.f.sum).length > 0);
+// 차량화재는 건축물대장(건물구조) 칸과 줄이 없음. 찾은 값은 지우지 않고 감춰 두어 다른 종류로 바꾸면 다시 나옴
+const isV = () => !S.ty && S.f.kind === '차량화재';
+const empty = k => !(k === 'bld' && isV()) && !(S.ty && (NONE.includes(k) || k === 'hurt' && S.ty === 'r')) && (S.f[k] == null || S.f[k] === '' || k === 'sum' && blanks(S.f.sum).length > 0);
 const missing = () => Object.keys(NEED).filter(empty);
 
 // ---------- 화면 ----------
@@ -579,6 +581,7 @@ const toUs = () => !!S.ty && S.f.to !== 'do';
 function draw() {
   ckSoon();
   $('to').options[0].textContent = HQ.n;
+  $('bld').closest('label').hidden = isV(); $('bpw').hidden = !!S.ty || isV() || !buildings.length;
   autoLaw(); forest();
   syncSum(); const H = lay(make()).px; if (H !== MH) { MH = H; if (S.pos && !mapOwn) { if (mapB) freeMap(); clearTimeout(mapT); mapT = setTimeout(refit, 400); } }
   for (const k in NEED) $(k).classList.toggle('need', empty(k)); syncOwn();
@@ -591,7 +594,7 @@ function draw() {
 <div class="to"><div>${toUs() ? `수신: ${HQ.n}<br>발신: ${HQ.n} 현장대응단장` : `수신: 충청남도지사<br>참조: 119종합상황실장<br>발신: ${HQ.n}장`}</div><div>보고 일시: ${E(m.rdate) || btn('rdate', '보고 일시')}<br>작 &nbsp;성 &nbsp;자: ${V('writer')}<br>보고책임자: ${V('boss')}</div></div>
 <table><tr class="c"><td>발신지</td><td>${HQ.n} 현장대응단</td><td>관할소방서</td><td>${HQ.n}</td><td>접수시간</td><td>${V('t0')}</td></tr><tr><td class="c">제목</td><td colspan="5">${S.f.addr ? '' : btn('addr') + ' '}${S.f.kind ? '' : btn('kind') + ' '}<b>${E(m.title).replace('○○', btn('no', '번호')).replace('법정 OR 비법정', btn('law', '법정/비법정'))}</b></td></tr></table>
 <div class="bd p1"><h4><span>1. 발생개요</span><span class="r">&lt;신고 건수: ${S.f.calls ? E(m.calls) + '건' : btn('calls')}&gt;</span></h4>
-<div class="i">가. ${L('일시')}${E(m.when)}</div><div class="n">※ ${E(m.first)}</div><div class="i">나. ${L('장소')}${E(m.place) || btn('addr')}</div>${S.ty ? '' : `<div class="i">다. ${L('대상')}${V('target')}</div><div class="n">※ 건물구조: ${V('bld')}</div>
+<div class="i">가. ${L('일시')}${E(m.when)}</div><div class="n">※ ${E(m.first)}</div><div class="i">나. ${L('장소')}${E(m.place) || btn('addr')}</div>${S.ty ? '' : `<div class="i">다. ${L('대상')}${V('target')}</div>${isV() ? '' : `<div class="n">※ 건물구조: ${V('bld')}</div>`}
 <div class="i">라. ${L('소유자')}${V('own')}</div><div class="i">마. ${L('점유자')}${V('occ')}</div><div class="i">바. ${L('원인')}<b>${V('cause')}</b></div>`}<div class="i">${S.ty ? '다' : '사'}. 사고개요</div>${m.sum ? m.sum.split('\n').map(t => `<div class="i sm${/^\s*-/.test(t) ? ' ds' : ''}">${E(t.trim()).replace(BL, (x, i, t) => isBL(x, i, t) ? `<button type="button" data-f="sum">${x}</button>` : x)}</div>`).join('') : `<div class="i">${btn('sum')}</div>`}
 ${S.ty ? `<h4>2. ${S.ty === 'e' ? '피해상황' : vicT()}</h4>${S.ty === 'e' ? `<div class="i">가. 인명피해: ${V('hurt')}</div>` : ''}<table class="vt"><tr>${VC().map(q => `<th>${q[1]}</th>`).join('')}</tr>${vicR().map(r => `<tr>${r.map((t, j) => `<td>${E(t) || (j ? '' : btn('vic', '성명'))}</td>`).join('')}</tr>`).join('')}</table>` : `<h4>2. 피해상황</h4><div class="i">가. 인명피해: ${V('hurt')}</div><div class="i">나. 재산피해: ${V('loss')}</div>`}</div>
 <div class="ft">210mm×297mm[백상지(80g/㎡) 또는 중질지(80g/㎡)]</div></div>
@@ -627,6 +630,7 @@ async function hwpx() {
   // ※ 두 줄(선착대, 건물구조)을 같은 글꼴(32번, HY그래픽)과 같은 자리(빈칸 4개)로
   s = s.replace(/<hp:run charPrIDRef="\d+"><hp:t> +<\/hp:t><\/hp:run><hp:run charPrIDRef="\d+"><hp:t>(※ (?:\{\{first|건물구조))/g, '<hp:run charPrIDRef="30"><hp:t>    </hp:t></hp:run><hp:run charPrIDRef="32"><hp:t>$1');
   s = s.replaceAll('금산소방서', HQ.n);
+  if (isV()) rep('bld', []);
   if (S.ty) {   // 구조, 구급: 화재에만 쓰는 줄을 빼고 인적사항 표를 넣음
     for (const k of ['target', 'bld', 'own', 'occ', 'cause', 'loss', 'fac']) rep(k, []);
     s = s.replace('사. 사고개요', '다. 사고개요').replace('2. 피해상황', S.ty === 'e' ? '$&' : '2. ' + vicT()).replace('화재보험: {{ins}} / ', '');

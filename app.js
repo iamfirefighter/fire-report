@@ -512,7 +512,10 @@ function syncSum() {
 // 차량화재는 건축물대장(건물구조) 칸과 줄이 없음. 찾은 값은 지우지 않고 감춰 두어 다른 종류로 바꾸면 다시 나옴
 const isV = () => !S.ty && S.f.kind === '차량화재';
 const NOT = [...NONE, 'calls', 'hurt', 'press', 'sky', 'temp', 'hum', 'wind', 'dir', 'alert'];   // 구조, 구급 서식에는 없는 칸
-const empty = k => !(k === 'bld' && isV()) && !(S.ty && NOT.includes(k)) && (S.f[k] == null || S.f[k] === '' || k === 'sum' && blanks(S.f.sum).length > 0);
+// 소유자, 점유자: 체크한 것만 보고서에 넣음 (처음에는 둘 다 뺌). 빼면 뒤의 가나다를 당김
+const OW = ['own', 'occ'], onW = k => !!S.ow?.[k], ga = () => { const L = [...OW.filter(onW), 'cause', 'sum']; return k => '라마바사'[L.indexOf(k)]; };
+const owUI = () => { for (const k of OW) { document.querySelector(`[data-on=${k}]`).checked = onW(k); $(k).classList.toggle('dim', !onW(k)); } };
+const empty = k => !(k === 'bld' && isV()) && !(OW.includes(k) && !onW(k)) && !(S.ty && NOT.includes(k)) && (S.f[k] == null || S.f[k] === '' || k === 'sum' && blanks(S.f.sum).length > 0);
 const missing = () => Object.keys(NEED).filter(empty);
 
 // ---------- 화면 ----------
@@ -633,7 +636,7 @@ function draw() {
   $('bld').closest('label').hidden = isV(); $('bpw').hidden = !!S.ty || isV() || !buildings.length;
   autoLaw(); forest();
   syncSum(); const Y = lay(make()), H = Y.px; if (H !== MH || Y.mw !== MW) { MH = H; MW = Y.mw; if (S.pos && !mapOwn) { if (mapB) freeMap(); clearTimeout(mapT); mapT = setTimeout(refit, 400); } }
-  for (const k in NEED) $(k).classList.toggle('need', empty(k)); syncOwn();
+  for (const k in NEED) $(k).classList.toggle('need', empty(k)); syncOwn(); owUI();
   for (const [k, i] of [['p', PP.indexOf('산림재난대응단')], ['v', VV.indexOf('산불진화차')]]) $(k + i).closest('.step').parentElement.hidden = !isF() && !S[k][i];   // 산불일 때만 보이는 칸
   for (const [k, a] of [['p', S.p], ['v', S.v]]) a.forEach((n, i) => { const e = $(k + i); if (document.activeElement !== e) e.value = n; });
   const m = make(), btn = (k, t) => `<button type="button" data-f="${k}">${t || NEED[k]} 입력</button>`, V = k => m[k] ? E(m[k]) : btn(k), wm = ['sky', 'temp', 'hum', 'wind', 'dir', 'alert'].filter(k => S.f[k] == null || S.f[k] === '');
@@ -648,7 +651,7 @@ function draw() {
 <table><tr class="c"><td>발신지</td><td>${HQ.n} 현장대응단</td><td>관할소방서</td><td>${HQ.n}</td><td>접수시간</td><td>${V('t0')}</td></tr><tr><td class="c">제목</td><td colspan="5">${S.f.addr ? '' : btn('addr') + ' '}${S.f.kind ? '' : btn('kind') + ' '}<b>${E(m.title).replace('○○', btn('no', '번호')).replace('법정 OR 비법정', btn('law', '법정/비법정'))}</b></td></tr></table>
 <div class="bd p1"><h4><span>1. 발생개요</span><span class="r">&lt;신고 건수: ${S.f.calls ? E(m.calls) + '건' : btn('calls')}&gt;</span></h4>
 <div class="i">가. ${L('일시')}${E(m.when)}</div><div class="n">※ ${E(m.first)}</div><div class="i">나. ${L('장소')}${E(m.place) || btn('addr')}</div><div class="i">다. ${L('대상')}${V('target')}</div>${isV() ? '' : `<div class="n">※ 건물구조: ${V('bld')}</div>`}
-<div class="i">라. ${L('소유자')}${V('own')}</div><div class="i">마. ${L('점유자')}${V('occ')}</div><div class="i">바. ${L('원인')}<b>${V('cause')}</b></div><div class="i">사. 사고개요</div>${m.sum ? m.sum.split('\n').map(t => `<div class="i sm${/^\s*-/.test(t) ? ' ds' : ''}">${E(t.trim()).replace(BL, (x, i, t) => isBL(x, i, t) ? `<button type="button" data-f="sum">${x}</button>` : x)}</div>`).join('') : `<div class="i">${btn('sum')}</div>`}
+${OW.filter(onW).map(k => `<div class="i">${ga()(k)}. ${L(NEED[k])}${V(k)}</div>`).join('')}<div class="i">${ga()('cause')}. ${L('원인')}<b>${V('cause')}</b></div><div class="i">${ga()('sum')}. 사고개요</div>${m.sum ? m.sum.split('\n').map(t => `<div class="i sm${/^\s*-/.test(t) ? ' ds' : ''}">${E(t.trim()).replace(BL, (x, i, t) => isBL(x, i, t) ? `<button type="button" data-f="sum">${x}</button>` : x)}</div>`).join('') : `<div class="i">${btn('sum')}</div>`}
 <h4>2. 피해상황</h4><div class="i">가. 인명피해: ${V('hurt')}</div><div class="i">나. 재산피해: ${V('loss')}</div></div>
 <div class="ft">210mm×297mm[백상지(80g/㎡) 또는 중질지(80g/㎡)]</div></div>
 <div class="box bd">${mob}${tail}</div>
@@ -727,6 +730,8 @@ async function hwpx() {
   s = s.replace(/<hp:run charPrIDRef="\d+"><hp:t> +<\/hp:t><\/hp:run><hp:run charPrIDRef="\d+"><hp:t>(※ (?:\{\{first|건물구조))/g, '<hp:run charPrIDRef="30"><hp:t>    </hp:t></hp:run><hp:run charPrIDRef="32"><hp:t>$1');
   s = s.replaceAll('금산소방서', HQ.n);
   if (isV()) rep('bld', []);
+  const gn = ga(); for (const k of OW) if (!onW(k)) rep(k, []);
+  s = s.replace(/<hp:t>  [라마바사]\. (?=(소 유 자|점 유 자|원 +인|사고개요))/g, (_, w) => `<hp:t>  ${gn(w[0] === '소' ? 'own' : w[0] === '점' ? 'occ' : w[0] === '원' ? 'cause' : 'sum')}. `);
   rep('first', [m.first]);
   rep('act', m.acts.length ? m.acts.map(t => t.replace('초진     (', '초진    \uf06d (')) : ['']); // 사고개요: "- "로 시작하는 줄은 원래 서식의 내어쓰기(41번 문단 모양)로 둘째 줄부터 글자에 맞추고, 줄은 단어 단위로 바뀜 (서식의 BREAK_WORD가 한글에서는 어절 단위)
   const SL = String(m.sum || '').split('\n').map(t => t.trim()); rep('sum', SL.map((_, i) => `{{sum${i}}}`));
@@ -809,7 +814,7 @@ const numK = t => t.id in NUM ? NUM[t.id] : t.dataset.n ? 0 : null, numFix = t =
 // 재산피해는 천원 단위. 1000 → 1,000천원, 100만원 → 1,000천원. 조사 중 같은 말은 그대로 둠
 const won = v => { const m = /^(\d[\d,]*)\s*(천원|만원|원)?\s*(\(?추정\)?)?$/.exec(String(v ?? '').normalize('NFKC').trim()); if (!m) return v; let n = +m[1].replace(/,/g, ''); if (m[2] === '만원') n *= 10; if (m[2] === '원') { if (n % 1000) return v; n /= 1000; } return n.toLocaleString('en-US') + '천원' + (m[3] ? '(추정)' : ''); };
 $('in').addEventListener('compositionend', e => { const t = e.target; if (numK(t) !== null) { numFix(t); t.dispatchEvent(new Event('input', { bubbles: true })); } });
-$('in').addEventListener('input', e => { const t = e.target, D = t.dataset; if (!e.isComposing) numFix(t); if (t.id in NUM) S.f[t.id] = dig(t.value, NUM[t.id]); else if (F.includes(t.id)) S.f[t.id] = t.value; else if (D.n) { const [k, i] = D.n.split(','); if (k === 'p') S.pu = 0; S[k][i] = parseInt(t.value) || 0; } else if (D.a) { const [i, k] = D.a.split(','); S.a[i][k] = t.value.replace(/\n/g, ' '); if (k === 't') { t.classList.toggle('need', !tm(t.value)); if (/^\d{4}$/.test(t.value) && tm(t.value)) { S.a[i].t = t.value = tm(t.value); nextT(t); } } else if (/ 현장 도착/.test(t.value)) { const s = TPL[3][2].test(t.value) && ST.find(s => t.value.split(' 현장 도착')[0].includes(s.k)); if (s && S.a.find(a => TPL[3][2].test(a.x)) === S.a[i]) { S.f.unit = s.k; S.uMan = true; } else if (S.ty && !S.mg && !firstArr() && xk(S.a[i])) { S.f.unit = xk(S.a[i]); S.uMan = true; } } } else return; draw(); });
+$('in').addEventListener('input', e => { const t = e.target, D = t.dataset; if (!e.isComposing) numFix(t); if (t.id in NUM) S.f[t.id] = dig(t.value, NUM[t.id]); else if (F.includes(t.id)) { S.f[t.id] = t.value; if (OW.includes(t.id) && t.value) (S.ow ||= {})[t.id] = 1; } else if (D.n) { const [k, i] = D.n.split(','); if (k === 'p') S.pu = 0; S[k][i] = parseInt(t.value) || 0; } else if (D.a) { const [i, k] = D.a.split(','); S.a[i][k] = t.value.replace(/\n/g, ' '); if (k === 't') { t.classList.toggle('need', !tm(t.value)); if (/^\d{4}$/.test(t.value) && tm(t.value)) { S.a[i].t = t.value = tm(t.value); nextT(t); } } else if (/ 현장 도착/.test(t.value)) { const s = TPL[3][2].test(t.value) && ST.find(s => t.value.split(' 현장 도착')[0].includes(s.k)); if (s && S.a.find(a => TPL[3][2].test(a.x)) === S.a[i]) { S.f.unit = s.k; S.uMan = true; } else if (S.ty && !S.mg && !firstArr() && xk(S.a[i])) { S.f.unit = xk(S.a[i]); S.uMan = true; } } } else return; draw(); });
 $('in').addEventListener('change', async e => {
   const t = e.target, D = t.dataset;
   if (t.id === 't0') { const v = tm(t.value); if (v) t.value = v; if (t.id === 't0' && v) { S.f.t0 = v; const o = S.a.find(a => /^신고접수/.test(a.x)); if (o) o.t = v; sortA(); acts(); } }
@@ -840,6 +845,7 @@ $('acts').addEventListener('keydown', e => { if (e.key !== 'Enter' || e.isCompos
   if (!HQS[hqId]) { hqId = ''; show(); }
 }
 $('cls').onclick = e => { const c = e.target.dataset.cl; if (c) { S.cl = +c; cellUI(); draw(); } };
+for (const e of document.querySelectorAll('[data-on]')) e.onchange = () => { (S.ow ||= {})[e.dataset.on] = e.checked ? 1 : 0; draw(); if (e.checked && !S.f[e.dataset.on]) $(e.dataset.on).focus(); };
 $('von').onchange = e => { S.vn = e.target.checked ? 0 : 1; vicOn(); draw(); };
 $('vic').addEventListener('input', e => { const [i, j] = e.target.dataset.vc.split(','); S.vic[i][j] = e.target.value; if (j === '0') e.target.classList.toggle('need', !e.target.value); draw(); });
 // 오타 찾기: 보고서 화면에 파란 글씨로 표시함. 한글 파일에는 색이 안 들어가고, 글은 앱 밖으로 보내지 않음
@@ -933,7 +939,7 @@ $('oly').onclick = () => $('old').close(); $('oln').onclick = () => { wipe(); $(
     for (const a of d?.a || []) a.x = a.x.replace(new RegExp(`^(${ST.map(s => s.k).join('|')})대(?= 현장 도착)`), '$1출동대');   // 앞 판에서 쓰던 이름
     if (d?.p?.length === 5) d.p.splice(4, 0, 0);   // 산림재난대응단이 없던 때 적어 둔 것
     if (d?.ty && !d.vic) for (const k of NONE) if (d.f?.[k] === '해당 없음') d.f[k] = '';   // 앞 판에서 채워 둔 것
-    if (d?.f) S = { ...fresh(), ...d, p: PP.map((_, i) => d.p?.[i] || 0), v: VV.map((_, i) => d.v?.[i] || 0) }; if (HQ.tg && S.f.unit === MAIN) merge(true); if (S.ty) cmdTxt(); else command(); } catch (e) {}
+    if (d?.f) S = { ...fresh(), ...d, p: PP.map((_, i) => d.p?.[i] || 0), v: VV.map((_, i) => d.v?.[i] || 0), ow: d.ow || { own: d.f.own ? 1 : 0, occ: d.f.occ ? 1 : 0 } }; if (HQ.tg && S.f.unit === MAIN) merge(true); if (S.ty) cmdTxt(); else command(); } catch (e) {}
   tyUI(); form(); go('in'); loadPics(); askOld(); if (S.wr && S.wr === AT() + S.f.addr && !S.f.alert) alertAgain(); if (S.pos) { makeMap(); } stations().then(() => { if (S.pos && !mapB) makeMap(); }).catch(() => {});
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

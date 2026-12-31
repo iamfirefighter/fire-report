@@ -603,10 +603,11 @@ const vicH = () => vicR().map(r => Math.max(VH(), 282 + 1300 * Math.max(...r.map
 function plan(m) {
   const R = rowsT(m), BODY = 58000 - 1948, tb = noV() ? 0 : 1282 + vicH().reduce((a, b) => a + b, 0) + 832;   // BODY: 1쪽 본문 칸에서 그림 칸이 쓸 수 있는 끝 (받은 서식과 같은 높이)
   const sum = k => R.reduce((y, r) => { if (r === 'vic') return y; let h = 0, w = 0; for (const [c, t] of r.slice(1)) { const q = (CH2[c] || 1200) * k; h = Math.max(h, q); w += wdT(t, q); } const W = 47512 * .98; return y + h * (w > W ? 1 + Math.ceil((w - W) / (W - 2400)) : 1); }, 0);
+  const PM = 14600;   // 그림 칸은 여기까지만 커짐. 인적사항을 빼서 자리가 남으면 위치도를 늘리지 않고 줄 간격(180%까지)으로 채움
   let k = 1, sp = 155, P = 13552, one = false;
   for (const q of [1, 11 / 12, 10 / 12]) {
     const t = sum(q), at = v => BODY - tb - t * v / 100; if (at(130) < 11500) continue;
-    k = q; one = true; sp = at(155) < 13552 ? Math.max(130, Math.floor((BODY - tb - 13552) / t * 100)) : at(155) > 19000 ? Math.min(180, Math.floor((BODY - tb - 19000) / t * 100)) : 155; P = Math.min(26000, Math.floor(at(sp))); break;
+    k = q; one = true; sp = at(155) < 13552 ? Math.max(130, Math.floor((BODY - tb - 13552) / t * 100)) : at(155) > PM ? Math.min(180, Math.floor((BODY - tb - PM) / t * 100)) : 155; P = Math.min(PM, Math.floor(at(sp))); break;
   }
   // 위치도와 현장사진을 같은 너비로 나란히 놓음 (2칸이면 반반). 칸이 좁을수록 그림도 작게 그려 글자가 작아 보이지 않게 함
   const c = Math.min(3, Math.max(2, +S.cl || 2)), w = Math.floor(FULL / c), pw = [1080, 900][c - 2];

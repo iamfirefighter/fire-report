@@ -427,11 +427,11 @@ async function crop(file, w, h) {   // 칸 비율에 맞게 가운데를 잘라 
 }
 async function addPics(files) {
   let bad = 0, n = 0, cut = 0; say('pst', '사진을 넣는 중입니다');
-  for (const f of files) if (pics.length > 7) cut++; else try { const b = await crop(f, 1128, 700); if (!b) throw 0; pics.push({ b, u: URL.createObjectURL(b) }); n++; if (S.ty && pics.length + 1 > (+S.cl || 2)) S.cl = Math.min(4, pics.length + 1); } catch (e) { bad++; }
+  for (const f of files) if (pics.length > 7) cut++; else try { const b = await crop(f, 1128, 700); if (!b) throw 0; pics.push({ b, u: URL.createObjectURL(b) }); n++; if (S.ty && pics.length + 1 > (+S.cl || 2)) S.cl = 3; } catch (e) { bad++; }
   showPics(); draw();
   say('pst', [bad ? `${bad}장은 열 수 없어 뺐습니다. 아이폰 사진(HEIC)이면 JPG로 바꿔서 넣어 주세요` : '', cut ? `사진은 8장까지 들어갑니다. ${cut}장은 넣지 않았습니다` : ''].filter(Boolean).join(' / ') || `${n}장을 넣었습니다`, bad || cut);
 }
-const cellUI = () => { const c = +S.cl || 2; for (const b of $('cls').children) b.setAttribute('aria-pressed', +b.dataset.cl === c); say('clst', S.ty && pics.length > c - 1 ? `사진 ${pics.length}장 가운데 앞의 ${c - 1}장만 들어갑니다` : ''); };
+const cellUI = () => { const c = Math.min(3, +S.cl || 2); for (const b of $('cls').children) b.setAttribute('aria-pressed', +b.dataset.cl === c); say('clst', S.ty && pics.length > c - 1 ? `사진 ${pics.length}장 가운데 앞의 ${c - 1}장만 들어갑니다` : ''); };
 const showPics = () => { cellUI(); $('pl').innerHTML = pics.map((p, i) => `<button type="button" data-pd="${i}">사진 ${i + 1} 빼기</button>`).join(''); keepPics(); };
 // 사진은 이 기기 안에만 따로 적어 둠. 새로 열어도 남고, 모두 지우기를 누르면 같이 지워짐
 const idb = f => new Promise((ok, no) => { const q = indexedDB.open('report_pics', 1); q.onupgradeneeded = () => q.result.createObjectStore('p'); q.onerror = no; q.onsuccess = () => { const d = q.result, t = d.transaction('p', 'readwrite'), r = f(t.objectStore('p')); t.oncomplete = () => { d.close(); ok(r.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }; });
@@ -609,7 +609,7 @@ function plan(m) {
     k = q; one = true; sp = at(155) < 13552 ? Math.max(130, Math.floor((BODY - tb - 13552) / t * 100)) : at(155) > 19000 ? Math.min(180, Math.floor((BODY - tb - 19000) / t * 100)) : 155; P = Math.min(26000, Math.floor(at(sp))); break;
   }
   // 위치도와 현장사진을 같은 너비로 나란히 놓음 (2칸이면 반반). 칸이 좁을수록 그림도 작게 그려 글자가 작아 보이지 않게 함
-  const c = Math.min(4, Math.max(2, +S.cl || 2)), w = Math.floor(FULL / c), pw = [1080, 900, 780][c - 2];
+  const c = Math.min(3, Math.max(2, +S.cl || 2)), w = Math.floor(FULL / c), pw = [1080, 900][c - 2];
   return { R, k, sp, P, one, c, w, pw, px: Math.round(pw * (P - 200) / (w - 85)) };
 }
 function paperT(m, btn, V) {
@@ -664,11 +664,19 @@ const X = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').repl
 let pid = 1279851430;
 const pic = (ref, w, h, W, H, chr) => { const id = pid++, ow = w * 75, oh = h * 75; return `<hp:pic id="${id}" zOrder="${id % 1000}" numberingType="PICTURE" textWrap="TOP_AND_BOTTOM" textFlow="BOTH_SIDES" lock="0" dropcapstyle="None" href="" groupLevel="0" instid="${id - 1e9}" reverse="0"><hp:offset x="0" y="0"/><hp:orgSz width="${ow}" height="${oh}"/><hp:curSz width="${W}" height="${H}"/><hp:flip horizontal="0" vertical="0"/><hp:rotationInfo angle="0" centerX="${W >> 1}" centerY="${H >> 1}" rotateimage="1"/><hp:renderingInfo><hc:transMatrix e1="1" e2="0" e3="0" e4="0" e5="1" e6="0"/><hc:scaMatrix e1="${(W / ow).toFixed(6)}" e2="0" e3="0" e4="0" e5="${(H / oh).toFixed(6)}" e6="0"/><hc:rotMatrix e1="1" e2="0" e3="0" e4="0" e5="1" e6="0"/></hp:renderingInfo><hc:img binaryItemIDRef="${ref}" bright="0" contrast="0" effect="REAL_PIC" alpha="0"/><hp:imgRect><hc:pt0 x="0" y="0"/><hc:pt1 x="${ow}" y="0"/><hc:pt2 x="${ow}" y="${oh}"/><hc:pt3 x="0" y="${oh}"/></hp:imgRect><hp:imgClip left="0" right="${ow}" top="0" bottom="${oh}"/><hp:inMargin left="0" right="0" top="0" bottom="0"/><hp:imgDim dimwidth="${ow}" dimheight="${oh}"/><hp:effects/><hp:sz width="${W}" widthRelTo="ABSOLUTE" height="${H}" heightRelTo="ABSOLUTE" protect="0"/><hp:pos treatAsChar="${chr}" affectLSpacing="0" flowWithText="1" allowOverlap="0" holdAnchorAndSO="0" vertRelTo="PARA" horzRelTo="COLUMN" vertAlign="TOP" horzAlign="LEFT" vertOffset="0" horzOffset="0"/><hp:outMargin left="0" right="0" top="0" bottom="0"/></hp:pic>`; };
 // 작성자와 보고책임자: 두 명을 써도 한 줄에 들어가게 자간을 좁힘. 자간으로 모자라면 장평(글자 폭)도 줄임. [자간, 장평]
-const LW = 23616 * .95 / 1200;   // 칸 너비(글자 12pt 기준 글자 수), 5%는 여유
-const fitW = t => { const w = [...t].reduce((n, c) => n + (c.charCodeAt(0) > 255 ? 1 : c === ' ' ? .5 : /[A-Za-z0-9]/.test(c) ? .6 : .4), 0), k = LW / w, sp = Math.max(-15, Math.min(-3, Math.floor((k - 1) * 100))); return [sp, k >= .85 ? 100 : Math.max(75, Math.floor(k / .85 * 100))]; };
+const LW = 23616 * .92 / 1200;   // 칸 너비(글자 12pt 기준 글자 수), 8%는 여유
+const fitW = t => { const w = [...t].reduce((n, c) => n + (c.charCodeAt(0) > 255 ? 1 : c === ' ' ? .5 : /[A-Za-z0-9]/.test(c) ? .6 : .5), 0), k = LW / w, sp = Math.max(-15, Math.min(-3, Math.floor((k - 1) * 100))); return [sp, k >= .85 ? 100 : Math.max(75, Math.floor(k / .85 * 100))]; };
 const fitL = { writer: () => fitW('작  성  자: ' + (S.f.writer || '')), boss: () => fitW('보고책임자: ' + (S.f.boss || '')) };
 // 화면의 보고서도 같은 두 줄의 자간을 칸 너비에 맞춤. 휴대폰처럼 칸이 좁아 자간만으로 안 되면 두 줄로 둠
 function fitOut() { for (const f of document.querySelectorAll('#out .fl')) { f.style.cssText = 'white-space:nowrap'; const p = f.parentNode, w = p.clientWidth - 12, o = f.getBoundingClientRect().width; if (!p.clientWidth || o <= w) continue; const n = [...f.textContent].length, ls = (w - o) / n - .05, em = parseFloat(getComputedStyle(f).fontSize); f.style.cssText = ls > -.16 * em ? `white-space:nowrap;letter-spacing:${ls.toFixed(2)}px` : ''; } }
+// 작성자, 보고책임자 줄에 한글의 "한 줄로 입력"도 켬. 글꼴이 달라 계산보다 길어져도 한글이 자간을 더 좁혀 한 줄로 둠
+function oneLine(s, hd) {
+  for (const k of ['writer', 'boss']) {
+    const b = s.lastIndexOf('<hp:p ', s.indexOf(`{{${k}}}`)), o = /paraPrIDRef="(\d+)"/.exec(s.slice(b))[1], n = +/<hh:paraProperties itemCnt="(\d+)"/.exec(hd)[1], q = new RegExp(`<hh:paraPr id="${o}"[\\s\\S]*?</hh:paraPr>`).exec(hd)[0].replace(`id="${o}"`, `id="${n}"`).replace('lineWrap="BREAK"', 'lineWrap="SQUEEZE"');
+    hd = hd.replace(/(<hh:paraProperties itemCnt=")\d+/, `$1${n + 1}`).replace('</hh:paraProperties>', () => q + '</hh:paraProperties>'); s = s.slice(0, b) + s.slice(b).replace(/paraPrIDRef="\d+"/, `paraPrIDRef="${n}"`);
+  }
+  return [s, hd];
+}
 // 구조, 구급 한글 파일
 async function hwpxT() {
   const z = await JSZip.loadAsync(await (await fetch('template2.hwpx')).arrayBuffer()), rd = f => z.file(f).async('string'), items = [];
@@ -690,6 +698,7 @@ async function hwpxT() {
   const to = toUs() ? [`수신: ${HQ.n}장`, `발신: ${HQ.n} 현장대응단장`] : ['수신: 충청남도지사', '참조: 119종합상황실장', `발신: ${HQ.n}장`];
   s = s.replace(/<hp:p (?:(?!<hp:p ).)*?\{\{to\}\}.*?<\/hp:p>/s, q => to.map(t => q.replace('{{to}}', () => X(t))).join('')).replaceAll('금산소방서', HQ.n);
   for (const k of ['writer', 'boss']) { const [a, b] = fitL[k](); if (a === -3 && b === 100) continue; const id = more('charPr', 'charProperties', 38, q => q.replace(/<hh:spacing [^>]*>/, x => x.replace(/"-?\d+"/g, `"${a}"`)).replace(/<hh:ratio [^>]*>/, x => x.replace(/"\d+"/g, `"${b}"`))), i = s.indexOf(`{{${k}}}`), j = s.lastIndexOf('<hp:run ', i); s = s.slice(0, j) + s.slice(j).replace(/charPrIDRef="\d+"/, `charPrIDRef="${id}"`); }
+  [s, hd] = oneLine(s, hd);
   const H = Math.round(p.one ? 58322 : 51303); s = s.replace('height="51303"', `height="${H}"`).replace('height="72408"', `height="${72408}"`);
   const all = { ...m, big: [big(), '상황보고서'].filter(Boolean).join(' '), title: tit(m), BODY: 0 }; s = s.replace(/\{\{(\w+)\}\}/g, (_, k) => k === 'BODY' ? body : X(all[k]));
   z.file('Contents/section0.xml', s); z.file('Contents/header.xml', hd); z.file('Contents/content.hpf', hpf.replace('{{ITEMS}}', items.join(''))); z.file('mimetype', 'application/hwp+zip', { compression: 'STORE' });
@@ -709,6 +718,7 @@ async function hwpx() {
     const id = +/<hh:charProperties itemCnt="(\d+)"/.exec(hd)[1], q = /<hh:charPr id="21"[\s\S]*?<\/hh:charPr>/.exec(hd)[0].replace('id="21"', `id="${id}"`).replace(/<hh:spacing [^>]*>/, x => x.replace(/"-?\d+"/g, `"${sp}"`)).replace(/<hh:ratio [^>]*>/, x => x.replace(/"\d+"/g, `"${wr}"`));
     hd = hd.replace(/(<hh:charProperties itemCnt=")\d+/, `$1${id + 1}`).replace('</hh:charProperties>', () => q + '</hh:charProperties>'); s = look(s, k, id);
   }
+  [s, hd] = oneLine(s, hd);
   // 사고개요(41번 문단 모양): 양쪽 맞춤이면 "-" 뒤 빈칸이 줄마다 다르게 늘어나 첫 글자가 어긋나므로 왼쪽 맞춤, 내어쓰기는 "   - "의 실제 폭(30pt)
   const flat = t => t.replace(/<hh:paraPr id="41"[\s\S]*?<\/hh:paraPr>/, q => q.replace('horizontal="JUSTIFY"', 'horizontal="LEFT"').replace('value="-3107"', 'value="-3000"').replace('value="-6214"', 'value="-6000"'));
   z.file('Contents/header.xml', flat(hd));

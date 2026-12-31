@@ -820,12 +820,12 @@ function rosSum() {   // 고른 차의 인원(겹치는 사람은 한 번)과 �
   if (now.p === old.p && now.v.every((x, i) => x === (old.v[i] || 0))) return now;
   S.pu = 0; S.p[0] = Math.max(0, S.p[0] + now.p - old.p); now.v.forEach((x, i) => { S.v[i] = Math.max(0, S.v[i] + x - (old.v[i] || 0)); }); S.rc = now; return now;
 }
-// 단추에 보이는 인원. 한 조가 두 대로 나가면 나눠 보임: 소펌/카프는 반씩, 지역대(펌프와 급차가 같은 3명)는 급차 2명, 펌프 1명
+// 단추에 보이는 인원. 한 조가 두 대로 나가면 나눠 보임: 소펌/카프는 반씩, 지역대(펌프와 급차가 같은 3명)는 화재면 펌프 2명/급차 1명, 구조와 구급이면 급차 2명/펌프 1명
 function rosN1(i, j, n) {
   const V = ros.U[i].V, v = V[j], c = v.P[n].length, on = k => !!S.rs?.includes(i + ',' + k), b = V[j + 1]; if (!on(j)) return c;
   if (b?.s && on(j + 1)) return c - b.P[n].length;
   const w = V.find((x, k) => k !== j && on(k) && (x.k === 6) !== (v.k === 6) && c > 1 && x.P[n].length === c && x.P[n].every(q => v.P[n].includes(q)));
-  return w ? (v.k === 6 ? Math.ceil(c / 2) : Math.floor(c / 2)) : c;
+  return w ? ((v.k === 6) === !!S.ty ? Math.ceil(c / 2) : Math.floor(c / 2)) : c;
 }
 function rosUI() {
   if (!ROK) return; const b = $('ros'); b.hidden = false; if (!ros) { b.innerHTML = '<b>편성표로 채우기</b><p>그날 편성표 한글 파일을 고르면, 출동한 차량만 눌러 인원과 장비를 채웁니다. 파일은 이 기기에서만 읽고 이름은 저장하지 않습니다.</p><button type="button" class="rbig" data-rf="1">편성표 고르기</button>'; return; }

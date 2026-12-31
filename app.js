@@ -804,13 +804,13 @@ async function readRos(file) {
   for (const u of U) {
     if (u.w) [0, 1].forEach(i => { const c = uq(u.V.flatMap(v => v.P[i])).length; if (c !== u.w[i]) odd.push(`${u.n} ${i ? '야간' : '주간'} ${u.w[i]}명인데 ${c}명으로 읽음`); });
     u.V = u.V.filter(v => !/관제/.test(v.c + v.t));   // 상황관제는 출동 인원에서 뺌
-    // 운전원 한 줄, 진압대원 한 줄로 나뉜 두 차(금산소펌, 카프)는 한 조로 봄
-    u.V.forEach((v, i) => { const w = u.V[i + 1]; if (w && v.k.length === 1 && w.k.length === 1 && /^운전/.test(v.k[0]) && !/^운전/.test(w.k[0]) && w.k[0]) [0, 1].forEach(d => { v.P[d] = w.P[d] = uq([...v.P[d], ...w.P[d]]); }); });
+    // 운전원 한 줄, 진압대원 한 줄로 나뉜 두 차(금산소펌, 카프)는 한 조. 먼저 나가는 소펌은 모두, 두 대가 나가면 반씩 나눠 탐 (s: 나중에 나가는 차)
+    u.V.forEach((v, i) => { const w = u.V[i + 1]; if (w && v.k.length === 1 && w.k.length === 1 && /^운전/.test(v.k[0]) && !/^운전/.test(w.k[0]) && w.k[0]) { w.s = 1; [0, 1].forEach(d => { const c = uq([...v.P[d], ...w.P[d]]); v.P[d] = c; w.P[d] = c.slice(Math.ceil(c.length / 2)); }); } });
     // 예비 구급차 줄에만 사람이 있으면 앞의 구급차 인원으로 봄
     u.V.forEach(v => { const m = /^(.+?)\/예비$/.exec(v.c), b = m && u.V.find(x => x.c === m[1]); if (b && !b.P.flat().length) { b.P = v.P; v.x = 1; } });
   }
   const sh = c => { const s = c.replace(new RegExp(`^(${CT}|${ST.map(s => s.k).join('|')})`), ''); return s || c; };
-  return { d: date, odd, U: U.map(u => ({ n: u.n, V: u.V.filter(v => !v.x).map(v => ({ c: sh(v.c).replace('/예비', ' 예비'), k: (CAR.find(q => q[0].test(v.c)) || CAR.find(q => q[0].test(v.t)) || [, -1])[1], P: v.P.map(uq) })) })) };
+  return { d: date, odd, U: U.map(u => ({ n: u.n, V: u.V.filter(v => !v.x).map(v => ({ c: sh(v.c).replace('/예비', ' 예비'), k: (CAR.find(q => q[0].test(v.c)) || CAR.find(q => q[0].test(v.t)) || [, -1])[1], P: v.P.map(uq), ...(v.s && { s: 1 }) })) })) };
 }
 const dayOf = (d, n) => { const x = new Date(d + 'T12:00'); x.setDate(x.getDate() + n); return local(x); };
 // 주간은 09시부터 18시 앞까지. 09시 앞의 신고는 전날 편성표의 야간
@@ -823,7 +823,7 @@ function rosSum() {   // 고른 차의 인원(겹치는 사람은 한 번)과 �
 function rosUI() {
   if (!ROK) return; const b = $('ros'); b.hidden = false; if (!ros) { b.innerHTML = '<b>편성표로 채우기</b><p>그날 편성표 한글 파일을 고르면, 출동한 차량만 눌러 인원과 장비를 채웁니다. 파일은 이 기기에서만 읽고 이름은 저장하지 않습니다.</p><button type="button" class="rbig" data-rf="1">편성표 고르기</button>'; return; }
   const n = rosN(), s = rosSum(), wd = d => d ? `${+d.slice(5, 7)}. ${+d.slice(8)}.(${'일월화수목금토'[new Date(d + 'T12:00').getDay()]})` : '날짜 모름', want = rosD(), c = s.v.reduce((a, x) => a + x, 0), w = [ros.d && want && ros.d !== want ? `${wd(want)} 편성표가 필요합니다. 지금 것은 ${wd(ros.d)} 편성표입니다` : '', ros.odd.length ? '편성표에 적힌 인원과 다르게 읽은 곳이 있습니다. 확인하세요: ' + ros.odd.join(' / ') : ''].filter(Boolean);
-  b.innerHTML = `<div class="rtop"><b>${wd(ros.d)} 편성표</b>${['주간', '야간'].map((t, i) => `<button type="button" data-rn="${i}" aria-pressed="${n === i}">${t}</button>`).join('')}<button type="button" data-rf="1">바꾸기</button></div>${w.map(t => `<p class="rw">${E(t)}</p>`).join('')}<p>출동한 차량만 누르세요. 숫자는 타는 인원입니다.</p>${ros.U.map((u, i) => u.V.length ? `<div class="ru">${E(u.n)}</div><div class="rv">${u.V.map((v, j) => `<button type="button" data-rv="${i},${j}" aria-pressed="${!!S.rs?.includes(i + ',' + j)}">${E(v.c)}<small>${v.P[n].length}</small></button>`).join('')}</div>` : '').join('')}<div class="rsum">${c ? `소방 ${s.p}명 / 장비 ${c}대<span>아래 칸에 채웠습니다. 다르면 − + 로 고치세요</span>` : '아직 고른 차량이 없습니다'}</div>`;
+  b.innerHTML = `<div class="rtop"><b>${wd(ros.d)} 편성표</b>${['주간', '야간'].map((t, i) => `<button type="button" data-rn="${i}" aria-pressed="${n === i}">${t}</button>`).join('')}<button type="button" data-rf="1">바꾸기</button></div>${w.map(t => `<p class="rw">${E(t)}</p>`).join('')}<p>출동한 차량만 누르세요. 숫자는 타는 인원입니다.</p>${ros.U.map((u, i) => u.V.length ? `<div class="ru">${E(u.n)}</div><div class="rv">${u.V.map((v, j) => `<button type="button" data-rv="${i},${j}" aria-pressed="${!!S.rs?.includes(i + ',' + j)}">${E(v.c)}<small>${v.P[n].length - (u.V[j + 1]?.s && S.rs?.includes(i + ',' + (j + 1)) ? u.V[j + 1].P[n].length : 0)}</small></button>`).join('')}</div>` : '').join('')}<div class="rsum">${c ? `소방 ${s.p}명 / 장비 ${c}대<span>아래 칸에 채웠습니다. 다르면 − + 로 고치세요</span>` : '아직 고른 차량이 없습니다'}</div>`;
 }
 const rosClick = D => {
   if (D.rf) { $('rosf').value = ''; $('rosf').click(); }

@@ -814,7 +814,9 @@ async function readRos(file) {
 }
 const dayOf = (d, n) => { const x = new Date(d + 'T12:00'); x.setDate(x.getDate() + n); return local(x); };
 // 주간은 09시부터 18시 앞까지. 09시 앞의 신고는 전날 편성표의 야간
-const rosN = () => { const m = mins(tm(S.f.t0)); return S.rn ?? (isNaN(m) || (m >= 540 && m < 1080) ? 0 : 1); }, rosD = () => { const m = mins(tm(S.f.t0)); return S.f.date && m < 540 ? dayOf(S.f.date, -1) : S.f.date; };
+const rosT = () => { const m = mins(tm(S.f.t0)), d = new Date(); return isNaN(m) || !S.f.date ? [local(d), d.getHours() * 60 + d.getMinutes()] : [S.f.date, m]; };   // 신고 시각을 아직 안 넣었으면 지금 시각
+const rosN = () => { const m = rosT()[1]; return S.rn ?? (m >= 540 && m < 1080 ? 0 : 1); }, rosD = () => { const [d, m] = rosT(); return m < 540 ? dayOf(d, -1) : d; };
+setInterval(() => { if (ros && !tm(S.f.t0)) { rosSum(); draw(); } }, 6e4);   // 켜 둔 채 09시가 지나면 새 편성표를 올리라고 알림
 function rosSum() {   // 고른 차의 인원(겹치는 사람은 한 번)과 대수. 손으로 더한 숫자는 그대로 두고 달라진 만큼만 더하고 뺌
   const n = rosN(), on = ros ? ros.U.flatMap((u, i) => u.V.filter((_, j) => S.rs?.includes(i + ',' + j))) : [], now = { p: new Set(on.flatMap(v => v.P[n])).size, v: VV.map((_, i) => on.filter(v => v.k === i).length) }, old = S.rc || { p: 0, v: [] };
   if (now.p === old.p && now.v.every((x, i) => x === (old.v[i] || 0))) return now;
@@ -829,19 +831,23 @@ function rosN1(i, j, n) {
 }
 function rosUI() {
   if (!ROK) return; const b = $('ros'); b.hidden = false; if (!ros) { b.innerHTML = '<b>편성표로 채우기</b><p>그날 편성표 한글 파일을 고르면, 출동한 차량만 눌러 인원과 장비를 채웁니다. 파일은 이 기기에서만 읽고 이름은 저장하지 않습니다.</p><button type="button" class="rbig" data-rf="1">편성표 고르기</button>'; return; }
-  const n = rosN(), s = rosSum(), wd = d => d ? `${+d.slice(5, 7)}. ${+d.slice(8)}.(${'일월화수목금토'[new Date(d + 'T12:00').getDay()]})` : '날짜 모름', want = rosD(), c = s.v.reduce((a, x) => a + x, 0), w = [ros.d && want && ros.d !== want ? `${wd(want)} 편성표가 필요합니다. 지금 것은 ${wd(ros.d)} 편성표입니다` : '', ros.odd.length ? '편성표에 적힌 인원과 다르게 읽은 곳이 있습니다. 확인하세요: ' + ros.odd.join(' / ') : ''].filter(Boolean);
-  b.innerHTML = `<div class="rtop"><b>${wd(ros.d)} 편성표</b>${['주간', '야간'].map((t, i) => `<button type="button" data-rn="${i}" aria-pressed="${n === i}">${t}</button>`).join('')}<button type="button" data-rf="1">바꾸기</button></div>${w.map(t => `<p class="rw">${E(t)}</p>`).join('')}<p>출동한 차량만 누르세요. 숫자는 타는 인원입니다.</p>${ros.U.map((u, i) => u.V.length ? `<div class="ru">${E(u.n)}</div><div class="rv">${u.V.map((v, j) => `<button type="button" data-rv="${i},${j}" aria-pressed="${!!S.rs?.includes(i + ',' + j)}">${E(v.c)}<small>${rosN1(i, j, n)}</small></button>`).join('')}</div>` : '').join('')}<div class="rsum">${c ? `소방 ${s.p}명 / 장비 ${c}대<span>아래 칸에 채웠습니다. 다르면 − + 로 고치세요</span>` : '아직 고른 차량이 없습니다'}</div>`;
+  const n = rosN(), s = rosSum(), wd = d => d ? `${+d.slice(5, 7)}. ${+d.slice(8)}.(${'일월화수목금토'[new Date(d + 'T12:00').getDay()]})` : '날짜 모름', want = rosD(), late = !!(ros.d && (tm(S.f.t0) ? ros.d !== want : ros.d < want)), c = s.v.reduce((a, x) => a + x, 0), w = [late ? `${wd(want)} 편성표가 아닙니다. 지금 것은 ${wd(ros.d)} 편성표입니다` : '', ros.odd.length ? '편성표에 적힌 인원과 다르게 읽은 곳이 있습니다. 확인하세요: ' + ros.odd.join(' / ') : ''].filter(Boolean);
+  if (late && !S.ro && !S.rs?.length) { b.innerHTML = `<b class="rlt">${wd(want)} 편성표를 올려 주세요</b><p>지금 있는 것은 ${wd(ros.d)} 편성표입니다. 편성표는 아침 9시에 바뀝니다.</p><button type="button" class="rbig" data-rf="1">편성표 고르기</button><button type="button" class="rbig rol" data-ro="1">${wd(ros.d)} 편성표 그대로 쓰기</button>`; return; }
+  b.innerHTML = `<div class="rtop"><b>${wd(ros.d)} 편성표</b>${['주간', '야간'].map((t, i) => `<button type="button" data-rn="${i}" aria-pressed="${n === i}">${t}</button>`).join('')}<button type="button" data-rx="1">편성표 삭제</button></div>${w.map(t => `<p class="rw">${E(t)}</p>`).join('')}<p>출동한 차량만 누르세요. 숫자는 타는 인원입니다.</p>${ros.U.map((u, i) => u.V.length ? `<div class="ru">${E(u.n)}</div><div class="rv">${u.V.map((v, j) => `<button type="button" data-rv="${i},${j}" aria-pressed="${!!S.rs?.includes(i + ',' + j)}">${E(v.c)}<small>${rosN1(i, j, n)}</small></button>`).join('')}</div>` : '').join('')}<div class="rsum">${c ? `소방 ${s.p}명 / 장비 ${c}대<span>아래 칸에 채웠습니다. 다르면 − + 로 고치세요</span>` : '아직 고른 차량이 없습니다'}</div>`;
 }
 // 둘 중 하나만 나가는 차 (추부 탱크/화학, 금산 사다리/굴절): 같은 센터에서 타는 사람이 똑같은 두 차. 급차가 낀 지역대는 두 대가 같이 나갈 수 있어 뺌
 const rosOr = (a, b) => { const [i, j] = a.split(','), [x, y] = b.split(','), v = ros.U[i]?.V[j], w = ros.U[x]?.V[y]; return i === x && j !== y && v && w && v.k !== 6 && w.k !== 6 && v.P[0].length + v.P[1].length > 0 && [0, 1].every(n => v.P[n].length === w.P[n].length && v.P[n].every(q => w.P[n].includes(q))); };
 const rosClick = D => {
   if (D.rf) { $('rosf').value = ''; $('rosf').click(); }
+  // 삭제: 이미 채운 인원과 장비 숫자는 그대로 둠. 다시 올려 차량을 고르면 예전에 채운 만큼은 빼고 셈 (S.rc)
+  if (D.rx) { ros = null; S.rs = []; delete S.rn; delete S.ro; try { localStorage.removeItem(RKEY); } catch (e) {} say('rost', '편성표를 지웠습니다. 채워 둔 숫자는 그대로입니다'); draw(); }
+  if (D.ro) { S.ro = 1; draw(); }
   if (D.rn) { S.rn = +D.rn; rosSum(); draw(); }
   if (D.rv) { S.rs = S.rs?.includes(D.rv) ? S.rs.filter(k => k !== D.rv) : [...(S.rs || []).filter(k => !rosOr(k, D.rv)), D.rv]; rosSum(); draw(); }
 };
 $('rosf').onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
-  try { const q = await readRos(f); S.rs = []; rosSum(); delete S.rn; ros = q; try { localStorage.setItem(RKEY, JSON.stringify(q)); } catch (x) {} say('rost', ''); draw(); }
+  try { const q = await readRos(f); S.rs = []; rosSum(); delete S.rn; delete S.ro; ros = q; try { localStorage.setItem(RKEY, JSON.stringify(q)); } catch (x) {} say('rost', ''); draw(); }
   catch (x) { say('rost', /\.hwp$/i.test(f.name) ? '한글에서 hwpx로 저장한 파일을 골라 주세요' : '편성표를 읽지 못했습니다. 일일 출동대 편성표 한글 파일(hwpx)인지 확인해 주세요', 1); }
 };
 function wipe() { seq++; mseq++; S = fresh(); tyUI(); pics.forEach(p => URL.revokeObjectURL(p.u)); pics = []; mapOwn = false; $('mf').value = ''; buildings = []; $('bpw').hidden = true; ['ast', 'wst', 'sst', 'pst'].forEach(i => say(i, '')); $('pk').innerHTML = ''; setMap(null); showPics(); form(); $('in').scrollTop = 0; }
@@ -850,7 +856,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const D = b.dataset;
   if (D.go) go(D.go);
   if (t0u(e)) return;
-  if (D.rf || D.rn || D.rv) return rosClick(D);
+  if (D.rf || D.rx || D.ro || D.rn || D.rv) return rosClick(D);
   if (D.s) { const [k, i, n] = D.s.split(','); if (k === 'p') S.pu = 0; S[k][i] = Math.max(0, S[k][i] + +n); draw(); }
   if (D.xn) {   // 더 온 센터를 넣거나 뺌
     const X = extras().map(s => s.k), k = D.xn, add = k === '*' ? [...$('xns').querySelectorAll('[data-xn]')].map(b => b.dataset.xn).filter(q => q !== '*' && !X.includes(q)) : X.includes(k) ? [] : [k];

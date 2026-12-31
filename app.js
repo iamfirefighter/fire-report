@@ -820,10 +820,17 @@ function rosSum() {   // 고른 차의 인원(겹치는 사람은 한 번)과 �
   if (now.p === old.p && now.v.every((x, i) => x === (old.v[i] || 0))) return now;
   S.pu = 0; S.p[0] = Math.max(0, S.p[0] + now.p - old.p); now.v.forEach((x, i) => { S.v[i] = Math.max(0, S.v[i] + x - (old.v[i] || 0)); }); S.rc = now; return now;
 }
+// 단추에 보이는 인원. 한 조가 두 대로 나가면 나눠 보임: 소펌/카프는 반씩, 지역대(펌프와 급차가 같은 3명)는 급차 2명, 펌프 1명
+function rosN1(i, j, n) {
+  const V = ros.U[i].V, v = V[j], c = v.P[n].length, on = k => !!S.rs?.includes(i + ',' + k), b = V[j + 1]; if (!on(j)) return c;
+  if (b?.s && on(j + 1)) return c - b.P[n].length;
+  const w = V.find((x, k) => k !== j && on(k) && (x.k === 6) !== (v.k === 6) && c > 1 && x.P[n].length === c && x.P[n].every(q => v.P[n].includes(q)));
+  return w ? (v.k === 6 ? Math.ceil(c / 2) : Math.floor(c / 2)) : c;
+}
 function rosUI() {
   if (!ROK) return; const b = $('ros'); b.hidden = false; if (!ros) { b.innerHTML = '<b>편성표로 채우기</b><p>그날 편성표 한글 파일을 고르면, 출동한 차량만 눌러 인원과 장비를 채웁니다. 파일은 이 기기에서만 읽고 이름은 저장하지 않습니다.</p><button type="button" class="rbig" data-rf="1">편성표 고르기</button>'; return; }
   const n = rosN(), s = rosSum(), wd = d => d ? `${+d.slice(5, 7)}. ${+d.slice(8)}.(${'일월화수목금토'[new Date(d + 'T12:00').getDay()]})` : '날짜 모름', want = rosD(), c = s.v.reduce((a, x) => a + x, 0), w = [ros.d && want && ros.d !== want ? `${wd(want)} 편성표가 필요합니다. 지금 것은 ${wd(ros.d)} 편성표입니다` : '', ros.odd.length ? '편성표에 적힌 인원과 다르게 읽은 곳이 있습니다. 확인하세요: ' + ros.odd.join(' / ') : ''].filter(Boolean);
-  b.innerHTML = `<div class="rtop"><b>${wd(ros.d)} 편성표</b>${['주간', '야간'].map((t, i) => `<button type="button" data-rn="${i}" aria-pressed="${n === i}">${t}</button>`).join('')}<button type="button" data-rf="1">바꾸기</button></div>${w.map(t => `<p class="rw">${E(t)}</p>`).join('')}<p>출동한 차량만 누르세요. 숫자는 타는 인원입니다.</p>${ros.U.map((u, i) => u.V.length ? `<div class="ru">${E(u.n)}</div><div class="rv">${u.V.map((v, j) => `<button type="button" data-rv="${i},${j}" aria-pressed="${!!S.rs?.includes(i + ',' + j)}">${E(v.c)}<small>${v.P[n].length - (u.V[j + 1]?.s && S.rs?.includes(i + ',' + (j + 1)) ? u.V[j + 1].P[n].length : 0)}</small></button>`).join('')}</div>` : '').join('')}<div class="rsum">${c ? `소방 ${s.p}명 / 장비 ${c}대<span>아래 칸에 채웠습니다. 다르면 − + 로 고치세요</span>` : '아직 고른 차량이 없습니다'}</div>`;
+  b.innerHTML = `<div class="rtop"><b>${wd(ros.d)} 편성표</b>${['주간', '야간'].map((t, i) => `<button type="button" data-rn="${i}" aria-pressed="${n === i}">${t}</button>`).join('')}<button type="button" data-rf="1">바꾸기</button></div>${w.map(t => `<p class="rw">${E(t)}</p>`).join('')}<p>출동한 차량만 누르세요. 숫자는 타는 인원입니다.</p>${ros.U.map((u, i) => u.V.length ? `<div class="ru">${E(u.n)}</div><div class="rv">${u.V.map((v, j) => `<button type="button" data-rv="${i},${j}" aria-pressed="${!!S.rs?.includes(i + ',' + j)}">${E(v.c)}<small>${rosN1(i, j, n)}</small></button>`).join('')}</div>` : '').join('')}<div class="rsum">${c ? `소방 ${s.p}명 / 장비 ${c}대<span>아래 칸에 채웠습니다. 다르면 − + 로 고치세요</span>` : '아직 고른 차량이 없습니다'}</div>`;
 }
 const rosClick = D => {
   if (D.rf) { $('rosf').value = ''; $('rosf').click(); }

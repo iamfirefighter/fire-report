@@ -832,10 +832,12 @@ function rosUI() {
   const n = rosN(), s = rosSum(), wd = d => d ? `${+d.slice(5, 7)}. ${+d.slice(8)}.(${'일월화수목금토'[new Date(d + 'T12:00').getDay()]})` : '날짜 모름', want = rosD(), c = s.v.reduce((a, x) => a + x, 0), w = [ros.d && want && ros.d !== want ? `${wd(want)} 편성표가 필요합니다. 지금 것은 ${wd(ros.d)} 편성표입니다` : '', ros.odd.length ? '편성표에 적힌 인원과 다르게 읽은 곳이 있습니다. 확인하세요: ' + ros.odd.join(' / ') : ''].filter(Boolean);
   b.innerHTML = `<div class="rtop"><b>${wd(ros.d)} 편성표</b>${['주간', '야간'].map((t, i) => `<button type="button" data-rn="${i}" aria-pressed="${n === i}">${t}</button>`).join('')}<button type="button" data-rf="1">바꾸기</button></div>${w.map(t => `<p class="rw">${E(t)}</p>`).join('')}<p>출동한 차량만 누르세요. 숫자는 타는 인원입니다.</p>${ros.U.map((u, i) => u.V.length ? `<div class="ru">${E(u.n)}</div><div class="rv">${u.V.map((v, j) => `<button type="button" data-rv="${i},${j}" aria-pressed="${!!S.rs?.includes(i + ',' + j)}">${E(v.c)}<small>${rosN1(i, j, n)}</small></button>`).join('')}</div>` : '').join('')}<div class="rsum">${c ? `소방 ${s.p}명 / 장비 ${c}대<span>아래 칸에 채웠습니다. 다르면 − + 로 고치세요</span>` : '아직 고른 차량이 없습니다'}</div>`;
 }
+// 둘 중 하나만 나가는 차 (추부 탱크/화학, 금산 사다리/굴절): 같은 센터에서 타는 사람이 똑같은 두 차. 급차가 낀 지역대는 두 대가 같이 나갈 수 있어 뺌
+const rosOr = (a, b) => { const [i, j] = a.split(','), [x, y] = b.split(','), v = ros.U[i]?.V[j], w = ros.U[x]?.V[y]; return i === x && j !== y && v && w && v.k !== 6 && w.k !== 6 && v.P[0].length + v.P[1].length > 0 && [0, 1].every(n => v.P[n].length === w.P[n].length && v.P[n].every(q => w.P[n].includes(q))); };
 const rosClick = D => {
   if (D.rf) { $('rosf').value = ''; $('rosf').click(); }
   if (D.rn) { S.rn = +D.rn; rosSum(); draw(); }
-  if (D.rv) { S.rs = S.rs?.includes(D.rv) ? S.rs.filter(k => k !== D.rv) : [...(S.rs || []), D.rv]; rosSum(); draw(); }
+  if (D.rv) { S.rs = S.rs?.includes(D.rv) ? S.rs.filter(k => k !== D.rv) : [...(S.rs || []).filter(k => !rosOr(k, D.rv)), D.rv]; rosSum(); draw(); }
 };
 $('rosf').onchange = async e => {
   const f = e.target.files[0]; if (!f) return;

@@ -593,7 +593,7 @@ function draw() {
   const L = t => `<span class="lb">${[...t].join(' ')}</span>: `, B = '❍ ', ax = m.acts.map(a => E(a).replace('초진     (', '초진 &nbsp; &nbsp;❍ ('));
   $('paper').innerHTML = `<div class="box"><div class="law"><span>■ 소방기본법 시행규칙 [별지 제1호서식] <i>&lt;개정 2016.1.27.&gt;</i></span><b>대외유출금지</b></div>
 <h3>화재 등 사고상황보고서</h3>
-<div class="to"><div>${toUs() ? `수신: ${HQ.n}<br>발신: ${HQ.n} 현장대응단장` : `수신: 충청남도지사<br>참조: 119종합상황실장<br>발신: ${HQ.n}장`}</div><div>보고 일시: ${E(m.rdate) || btn('rdate', '보고 일시')}<br>작 &nbsp;성 &nbsp;자: ${V('writer')}<br>보고책임자: ${V('boss')}</div></div>
+<div class="to"><div>${toUs() ? `수신: ${HQ.n}<br>발신: ${HQ.n} 현장대응단장` : `수신: 충청남도지사<br>참조: 119종합상황실장<br>발신: ${HQ.n}장`}</div><div>보고 일시: ${E(m.rdate) || btn('rdate', '보고 일시')}<br><span class="fl">작 &nbsp;성 &nbsp;자: ${V('writer')}</span><br><span class="fl">보고책임자: ${V('boss')}</span></div></div>
 <table><tr class="c"><td>발신지</td><td>${HQ.n} 현장대응단</td><td>관할소방서</td><td>${HQ.n}</td><td>접수시간</td><td>${V('t0')}</td></tr><tr><td class="c">제목</td><td colspan="5">${S.f.addr ? '' : btn('addr') + ' '}${S.f.kind ? '' : btn('kind') + ' '}<b>${E(m.title).replace('○○', btn('no', '번호')).replace('법정 OR 비법정', btn('law', '법정/비법정'))}</b></td></tr></table>
 <div class="bd p1"><h4><span>1. 발생개요</span><span class="r">&lt;신고 건수: ${S.f.calls ? E(m.calls) + '건' : btn('calls')}&gt;</span></h4>
 <div class="i">가. ${L('일시')}${E(m.when)}</div><div class="n">※ ${E(m.first)}</div><div class="i">나. ${L('장소')}${E(m.place) || btn('addr')}</div>${S.ty ? '' : `<div class="i">다. ${L('대상')}${V('target')}</div>${isV() ? '' : `<div class="n">※ 건물구조: ${V('bld')}</div>`}
@@ -605,6 +605,7 @@ ${S.ty ? `<h4>2. ${S.ty === 'e' ? '피해상황' : vicT()}</h4>${S.ty === 'e' ? 
 <h4>5. 그 밖의 사항</h4><div class="i">${B}${S.ty ? '' : `화재보험: ${V('ins')} / `}언론보도: ${V('press')}</div>${S.ty ? '' : `<div class="i">${B}소방시설설치 및 작동유무: ${V('fac')}</div>`}<div class="i">${B}기상: ${E(m.wx)} ${wm.map(k => btn(k)).join(' ')}</div></div>
 <h4 class="big">□ 위치도</h4>${mapU ? `<img class="mp" src="${mapU}" alt="위치도">${mapOwn ? '' : '<button type="button" class="edb" data-ed="1">위치도 고치기</button>'}` : `<div class="i">${btn('addr', '주소를 넣고 찾기를 누르면 그려집니다 / 주소')}</div>`}
 <h4 class="big">□ 현장사진</h4><div class="ph">${(pics.length ? pics : [0, 0]).concat(pics.length % 2 ? [0] : []).map(p => `<div>${p ? `<img src="${p.u}" alt="현장사진">` : btn('pics', '사진')}</div>`).join('')}</div>`;
+  fitOut();
   const n = missing().length + S.a.filter(a => !tm(a.t)).length + (mapB ? 0 : 1) + (pics.length ? 0 : 1) + (m.ppl === '0명') + (m.veh === '0대') + (S.ty ? S.vic.filter(r => !r[0]).length : 0);
   document.querySelector('[data-go=out]').textContent = n ? `보고서 (빈칸 ${n})` : '보고서'; keep(); return n;
 }
@@ -617,6 +618,12 @@ const vicTbl = () => {
   const W = S.ty === 'e' ? [6600, 7200, 8000, 9000, 8600, 7600] : [8600, 9000, 10400, 8600, 10400], H = 2100, R = [VC().map(q => q[1]), ...vicR()], sum = W.reduce((a, b) => a + b);
   return `<hp:tbl id="1137337258" zOrder="2" numberingType="TABLE" textWrap="TOP_AND_BOTTOM" textFlow="BOTH_SIDES" lock="0" dropcapstyle="None" pageBreak="CELL" repeatHeader="1" rowCnt="${R.length}" colCnt="${W.length}" cellSpacing="0" borderFillIDRef="5" noAdjust="0"><hp:sz width="${sum}" widthRelTo="ABSOLUTE" height="${H * R.length}" heightRelTo="ABSOLUTE" protect="0"/><hp:pos treatAsChar="1" affectLSpacing="0" flowWithText="1" allowOverlap="0" holdAnchorAndSO="0" vertRelTo="PARA" horzRelTo="PARA" vertAlign="TOP" horzAlign="LEFT" vertOffset="0" horzOffset="0"/><hp:outMargin left="140" right="140" top="140" bottom="140"/><hp:inMargin left="141" right="141" top="141" bottom="141"/>${R.map((r, i) => `<hp:tr>${r.map((t, j) => `<hp:tc name="" header="0" hasMargin="0" protect="0" editable="0" dirty="0" borderFillIDRef="5"><hp:subList id="" textDirection="HORIZONTAL" lineWrap="BREAK" vertAlign="CENTER" linkListIDRef="0" linkListNextIDRef="0" textWidth="0" textHeight="0" hasTextRef="0" hasNumRef="0"><hp:p id="2147483648" paraPrIDRef="22" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="23"><hp:t>${X(t)}</hp:t></hp:run></hp:p></hp:subList><hp:cellAddr colAddr="${j}" rowAddr="${i}"/><hp:cellSpan colSpan="1" rowSpan="1"/><hp:cellSz width="${W[j]}" height="${H}"/><hp:cellMargin left="141" right="141" top="141" bottom="141"/></hp:tc>`).join('')}</hp:tr>`).join('')}</hp:tbl>`;
 };
+// 작성자와 보고책임자: 두 명을 써도 한 줄에 들어가게 자간을 좁힘. 자간으로 모자라면 장평(글자 폭)도 줄임. [자간, 장평]
+const LW = 23616 * .95 / 1200;   // 칸 너비(글자 12pt 기준 글자 수), 5%는 여유
+const fitW = t => { const w = [...t].reduce((n, c) => n + (c.charCodeAt(0) > 255 ? 1 : c === ' ' ? .5 : /[A-Za-z0-9]/.test(c) ? .6 : .4), 0), k = LW / w, sp = Math.max(-15, Math.min(-3, Math.floor((k - 1) * 100))); return [sp, k >= .85 ? 100 : Math.max(75, Math.floor(k / .85 * 100))]; };
+const fitL = { writer: () => fitW('작  성  자: ' + (S.f.writer || '')), boss: () => fitW('보고책임자: ' + (S.f.boss || '')) };
+// 화면의 보고서도 같은 두 줄의 자간을 칸 너비에 맞춤. 휴대폰처럼 칸이 좁아 자간만으로 안 되면 두 줄로 둠
+function fitOut() { for (const f of document.querySelectorAll('#out .fl')) { f.style.cssText = 'white-space:nowrap'; const p = f.parentNode, w = p.clientWidth - 12, o = f.getBoundingClientRect().width; if (!p.clientWidth || o <= w) continue; const n = [...f.textContent].length, ls = (w - o) / n - .05, em = parseFloat(getComputedStyle(f).fontSize); f.style.cssText = ls > -.16 * em ? `white-space:nowrap;letter-spacing:${ls.toFixed(2)}px` : ''; } }
 async function hwpx() {
   const z = await JSZip.loadAsync(await (await fetch('template.hwpx')).arrayBuffer()), rd = f => z.file(f).async('string'), m = make();
   // 작성자와 보고책임자 줄은 자간 -3 글자 모양(서식의 21번)으로. 이름이 두 줄로 넘어가지 않게
@@ -624,8 +631,12 @@ async function hwpx() {
   let s = await rd('Contents/section0.xml'), row = await rd('Contents/row.txt'), hpf = await rd('Contents/content.hpf'); const items = [];
   const img = (n, b) => { items.push(`<opf:item id="image${n}" href="BinData/image${n}.jpg" media-type="image/jpg" isEmbeded="1"/>`); z.file(`BinData/image${n}.jpg`, b, { compression: 'STORE' }); return 'image' + n; };
   const rep = (k, L) => s = s.replace(new RegExp(`<hp:p [^>]*>(?:(?!<hp:p ).)*?\\{\\{${k}\\}\\}.*?</hp:p>`, 's'), p => L.map(t => p.replace(`{{${k}}}`, () => X(t))).join(''));
-  s = look(look(s, 'writer', 21), 'boss', 21);
-  const hd = await rd('Contents/header.xml');
+  let hd = await rd('Contents/header.xml');
+  for (const k of ['writer', 'boss']) {
+    const [sp, wr] = fitL[k](); if (sp === -3 && wr === 100) { s = look(s, k, 21); continue; }
+    const id = +/<hh:charProperties itemCnt="(\d+)"/.exec(hd)[1], q = /<hh:charPr id="21"[\s\S]*?<\/hh:charPr>/.exec(hd)[0].replace('id="21"', `id="${id}"`).replace(/<hh:spacing [^>]*>/, x => x.replace(/"-?\d+"/g, `"${sp}"`)).replace(/<hh:ratio [^>]*>/, x => x.replace(/"\d+"/g, `"${wr}"`));
+    hd = hd.replace(/(<hh:charProperties itemCnt=")\d+/, `$1${id + 1}`).replace('</hh:charProperties>', () => q + '</hh:charProperties>'); s = look(s, k, id);
+  }
   // 사고개요(41번 문단 모양): 양쪽 맞춤이면 "-" 뒤 빈칸이 줄마다 다르게 늘어나 첫 글자가 어긋나므로 왼쪽 맞춤, 내어쓰기는 "   - "의 실제 폭(30pt)
   const flat = t => t.replace(/<hh:paraPr id="41"[\s\S]*?<\/hh:paraPr>/, q => q.replace('horizontal="JUSTIFY"', 'horizontal="LEFT"').replace('value="-3107"', 'value="-3000"').replace('value="-6214"', 'value="-6000"'));
   z.file('Contents/header.xml', flat(hd));
@@ -671,7 +682,7 @@ async function save() {
 }
 
 // ---------- 버튼 ----------
-const go = v => { document.body.dataset.v = v; document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-pressed', b.dataset.go === v)); };
+const go = v => { document.body.dataset.v = v; document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-pressed', b.dataset.go === v)); fitOut(); };
 // 인원 수를 아직 모를 때: 보고서에 "조사 중"으로 나옴. 숫자를 고치면 저절로 꺼짐
 const t0u = e => { if (!e.target.closest('#pun')) return false; S.pu = S.pu ? 0 : 1; draw(); return true; };
 steps('ppl', PP, 'p'); $('ppl').insertAdjacentHTML('beforeend', '<div class="pu"><span aria-hidden="true">&nbsp;</span><button type="button" id="pun" aria-pressed="false">조사 중</button></div>'); steps('veh', VV, 'v'); 

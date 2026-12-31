@@ -228,11 +228,12 @@ async function building(J) {
 }
 
 // ---------- 위치도 (브이월드 위성사진 위에 그림) ----------
-const MW = 1446; let MH = 692, mapT = 0, mapP = null;   // MH: 보고서에 남은 자리에 맞춘 그림 높이
+let MW = 1446, MH = 692, mapT = 0, mapP = null;   // MH: 보고서에 남은 자리에 맞춘 그림 높이
 // 2쪽이 넘치지 않게, 늘어난 줄만큼 빈 줄을 빼고 위치도 칸 높이를 줄임
 function lay(m) {
-  const mv = noV(), ln = t => Math.ceil([...t].reduce((n, c) => n + (c.charCodeAt(0) > 255 ? 1 : .5), 0) / 38), L = [...(mv ? [] : [`  가. 인원: ${m.ppl}`, `  나. 장비: ${m.veh}`]), ...m.acts.map(t => '    ' + t), `    ${S.ty ? '' : `화재보험: ${m.ins} / `}언론보도: ${m.press}`, ...(S.ty ? [] : [`    소방시설설치 및 작동유무: ${m.fac}`]), `    기상: ${m.wx}`];
-  const over = Math.max(0, L.reduce((n, t) => n + ln(t), 0) - (mv ? 10 : 12)), h = Math.max(12000, 23047 - Math.max(0, over - 1) * 1860); return { over, h, px: Math.round(692 * h / 23047) };
+  if (S.ty) { const p = plan(m); return { px: p.px, mw: p.pw }; }
+  const ln = t => Math.ceil([...t].reduce((n, c) => n + (c.charCodeAt(0) > 255 ? 1 : .5), 0) / 38), L = [`  가. 인원: ${m.ppl}`, `  나. 장비: ${m.veh}`, ...m.acts.map(t => '    ' + t), `    화재보험: ${m.ins} / 언론보도: ${m.press}`, `    소방시설설치 및 작동유무: ${m.fac}`, `    기상: ${m.wx}`];
+  const over = Math.max(0, L.reduce((n, t) => n + ln(t), 0) - 12), h = Math.max(12000, 23047 - Math.max(0, over - 1) * 1860); return { over, h, mw: 1446, px: Math.round(692 * h / 23047) };
 }
 const refit = () => { clearTimeout(mapT); mapT = 0; return makeMap(); };
 const gx = (x, z) => (x + 180) / 360 * 256 * 2 ** z, gy = (y, z) => (1 - Math.asinh(Math.tan(y * Math.PI / 180)) / Math.PI) / 2 * 256 * 2 ** z;
@@ -283,7 +284,7 @@ async function drawMap(live) {   // S.e: 손으로 고친 것 (at: 옮긴 자리
   const pan = ed.pan || [0, 0], cx = ((Math.max(...xs) + Math.min(...xs)) / 2 + pan[0]) * 2 ** z, cy = ((Math.max(...ys) + Math.min(...ys)) / 2 + pan[1]) * 2 ** z;
   const m = p => ({ x: MW / 2 + (gx(p.x, z) - cx) * k, y: MH / 2 + 10 + (gy(p.y, z) - cy) * k });
   const c = document.createElement('canvas'); c.width = MW; c.height = MH; const g = c.getContext('2d');
-  const base = await layer('map', [cx, cy, z, k, MH].join(), MW, MH, q => tiles(q, cx, cy - 10 / k, z, k, 0, 0, MW, MH, true)); if (id !== mseq) return;
+  const base = await layer('map', [cx, cy, z, k, MW, MH].join(), MW, MH, q => tiles(q, cx, cy - 10 / k, z, k, 0, 0, MW, MH, true)); if (id !== mseq) return;
   if (base.ok < .8) { mapB = null; draw(); edSay('위성사진을 받지 못했습니다. 처음대로를 눌러 주세요'); return; }
   await fonts(); if (id !== mseq) return;
   g.drawImage(base.c, 0, 0); mapV = { z, k };
@@ -379,7 +380,7 @@ const freeMap = () => { const a = S.e.at || {}; S.e.at = { ...(a.ins && { ins: a
 function edOpen() { const w = S.ty ? ['표시', '사고 난 곳'] : ['불꽃', '불난 곳']; $('ed').querySelector('[data-e=fin]').textContent = w[0] + ' 크게'; $('ed').querySelector('[data-e=fout]').textContent = w[0] + ' 작게'; $('ed').querySelector('[data-e=pin]').textContent = w[1] + ' 옮기기'; EC = $('edc'); EC.width = MW; EC.height = MH; PIN = null; edMode(); edTip(); $('ed').showModal(); makeMap(); }
 $('ed').addEventListener('close', () => { EC = PIN = DG = null; makeMap(); });
 async function drawPin() {   // 불난 곳 둘레를 크게 보여 줌
-  const P = PIN, z = 19, PH = EC.height, X = gx(P.cx, z), Y = gy(P.cy, z), o = await layer('pin', [X, Y, PH].join(), MW, PH, q => tiles(q, X, Y, z, 1, 0, 0, MW, PH, true)); if (P !== PIN || !EC || P.cx !== PIN.cx) return;
+  const P = PIN, z = 19, PH = EC.height, X = gx(P.cx, z), Y = gy(P.cy, z), o = await layer('pin', [X, Y, MW, PH].join(), MW, PH, q => tiles(q, X, Y, z, 1, 0, 0, MW, PH, true)); if (P !== PIN || !EC || P.cx !== PIN.cx) return;
   const g = EC.getContext('2d'); g.drawImage(o.c, 0, 0); if (o.ok < .8) edSay('위성사진을 받지 못했습니다. 잠시 뒤 다시 해 주세요');
   const x = MW / 2 + gx(P.x, z) - X, y = PH / 2 + gy(P.y, z) - Y; g.strokeStyle = '#fff'; g.lineWidth = 12; g.strokeRect(x - 34, y - 34, 68, 68); g.strokeStyle = '#f00'; g.lineWidth = 7; g.strokeRect(x - 34, y - 34, 68, 68); g.fillStyle = '#f00'; g.beginPath(); g.arc(x, y, 7, 0, 7); g.fill();
 }
@@ -426,11 +427,12 @@ async function crop(file, w, h) {   // 칸 비율에 맞게 가운데를 잘라 
 }
 async function addPics(files) {
   let bad = 0, n = 0, cut = 0; say('pst', '사진을 넣는 중입니다');
-  for (const f of files) if (pics.length > 7) cut++; else try { const b = await crop(f, 1128, 700); if (!b) throw 0; pics.push({ b, u: URL.createObjectURL(b) }); n++; } catch (e) { bad++; }
+  for (const f of files) if (pics.length > 7) cut++; else try { const b = await crop(f, 1128, 700); if (!b) throw 0; pics.push({ b, u: URL.createObjectURL(b) }); n++; if (S.ty && pics.length + 1 > (+S.cl || 2)) S.cl = Math.min(4, pics.length + 1); } catch (e) { bad++; }
   showPics(); draw();
   say('pst', [bad ? `${bad}장은 열 수 없어 뺐습니다. 아이폰 사진(HEIC)이면 JPG로 바꿔서 넣어 주세요` : '', cut ? `사진은 8장까지 들어갑니다. ${cut}장은 넣지 않았습니다` : ''].filter(Boolean).join(' / ') || `${n}장을 넣었습니다`, bad || cut);
 }
-const showPics = () => { $('pl').innerHTML = pics.map((p, i) => `<button type="button" data-pd="${i}">사진 ${i + 1} 빼기</button>`).join(''); keepPics(); };
+const cellUI = () => { const c = +S.cl || 2; for (const b of $('cls').children) b.setAttribute('aria-pressed', +b.dataset.cl === c); say('clst', S.ty && pics.length > c - 1 ? `사진 ${pics.length}장 가운데 앞의 ${c - 1}장만 들어갑니다` : ''); };
+const showPics = () => { cellUI(); $('pl').innerHTML = pics.map((p, i) => `<button type="button" data-pd="${i}">사진 ${i + 1} 빼기</button>`).join(''); keepPics(); };
 // 사진은 이 기기 안에만 따로 적어 둠. 새로 열어도 남고, 모두 지우기를 누르면 같이 지워짐
 const idb = f => new Promise((ok, no) => { const q = indexedDB.open('report_pics', 1); q.onupgradeneeded = () => q.result.createObjectStore('p'); q.onerror = no; q.onsuccess = () => { const d = q.result, t = d.transaction('p', 'readwrite'), r = f(t.objectStore('p')); t.oncomplete = () => { d.close(); ok(r.result); }; t.onerror = t.onabort = () => { d.close(); no(t.error); }; }; });
 let picQ = Promise.resolve();
@@ -471,12 +473,12 @@ const BODN = { r: `- 신고자 ○○○은 ○○에서 ○○ 중 ○○ 상�
 const body = k => BODN[k] || BODY, unn = t => t.replace(/선착대\([^)]*\)/, '선착대()').replace('차량 내 인명피해', '건물 내 인명피해');
 // 화재, 구조, 구급 바꾸기. 손으로 고친 줄과 글은 그대로 두고, 기본으로 들어 있던 것만 바꿈
 // 인적사항 칸 [자리, 이름, 보기]
-const VCS = { r: [[0, '성명', '김○○'], [1, '성별/나이', '남/45세'], [2, '거주지', '금산읍'], [3, '상태', '양호'], [4, '비고', '가족 인계']], e: [[0, '성명', '김○○'], [1, '성별/나이', '여/72세'], [5, '부상정도', '의식 있음'], [6, '이송병원', '○○병원'], [7, '이송구급대', '추부구급대'], [4, '비고', '']] }, VC = () => VCS[S.ty] || VCS.r, vicR = () => S.vic.map(r => VC().map(q => r[q[0]] || '')), vicT = () => (S.ty === 'e' ? '환자' : '구조대상자') + ' 인적사항';
+const VCS = { r: [[0, '성명', '김○○'], [1, '성별/나이', '남/45세'], [2, '거주지', '금산읍'], [3, '현재상태', '양호'], [7, '이송구급대', ''], [4, '비고', '가족 인계']], e: [[0, '성명', '김○○'], [1, '성별/나이', '여/72세'], [5, '부상정도', '의식 있음'], [6, '이송병원', '○○병원'], [7, '이송구급대', '추부구급대'], [4, '비고', '']] }, VC = () => VCS[S.ty] || VCS.r, vicR = () => S.vic.map(r => VC().map(q => r[q[0]] || '')), vicT = () => (S.ty === 'e' ? '환자' : '구조대상자') + ' 인적사항';
 // 인적사항을 보고서에서 뺌 (구조, 구급에서 체크를 끈 경우)
 const noV = () => !!(S.ty && S.vn);
 const showVic = () => $('vic').innerHTML = S.vic.map((r, i) => `<div class="vp"><b>${i + 1}</b><div class="g">${VC().map(([j, n, h]) => `<label>${n}<input data-vc="${i},${j}" value="${E(r[j])}" class="${j || r[0] ? '' : 'need'}" placeholder="${h}" autocomplete="off"></label>`).join('')}${S.vic.length > 1 ? `<button type="button" data-vd="${i}" aria-label="${i + 1}번 지우기">✕ 지우기</button>` : ''}</div></div>`).join('');
 const vicOn = () => { $('von').checked = !S.vn; $('vbox').hidden = !!S.vn; };
-const tyUI = () => { for (const i of [3, 4, 5, 6, 7]) TPL[i] = tpl(S.ty)[i]; $('kindS').innerHTML = '<option value="">고르기' + KINDS[S.ty || ''].map(k => `<option>${k}`).join('') + '<option value="*">직접 쓰기'; $('kind').placeholder = S.ty ? '예: 고립사고' : '예: 축사화재'; document.body.dataset.ty = S.ty || ''; $('h2t').textContent = S.ty ? '사고개요' : '대상과 피해'; $('vch').textContent = vicT(); vicOn(); showVic(); for (const b of $('tys').children) b.setAttribute('aria-pressed', b.dataset.ty === (S.ty || '')); };
+const tyUI = () => { for (const i of [3, 4, 5, 6, 7]) TPL[i] = tpl(S.ty)[i]; $('kindS').innerHTML = '<option value="">고르기' + KINDS[S.ty || ''].map(k => `<option>${k}`).join('') + '<option value="*">직접 쓰기'; $('kind').placeholder = S.ty ? '예: 고립사고' : '예: 축사화재'; document.body.dataset.ty = S.ty || ''; $('h2t').textContent = S.ty ? '사고개요' : '대상과 피해'; $('vch').textContent = vicT(); vicOn(); cellUI(); showVic(); for (const b of $('tys').children) b.setAttribute('aria-pressed', b.dataset.ty === (S.ty || '')); };
 function cmdTxt() {   // 종류에 맞게 도착 줄 끝의 지휘권 문구를 넣고 뺌
   S.cut = 0;
   const re = / \/ 지휘권 선언 및 현장안전점검관 (재)?지정$/;
@@ -509,7 +511,8 @@ function syncSum() {
 }
 // 차량화재는 건축물대장(건물구조) 칸과 줄이 없음. 찾은 값은 지우지 않고 감춰 두어 다른 종류로 바꾸면 다시 나옴
 const isV = () => !S.ty && S.f.kind === '차량화재';
-const empty = k => !(k === 'bld' && isV()) && !(S.ty && (NONE.includes(k) || k === 'hurt' && S.ty === 'r')) && (S.f[k] == null || S.f[k] === '' || k === 'sum' && blanks(S.f.sum).length > 0);
+const NOT = [...NONE, 'calls', 'hurt', 'press', 'sky', 'temp', 'hum', 'wind', 'dir', 'alert'];   // 구조, 구급 서식에는 없는 칸
+const empty = k => !(k === 'bld' && isV()) && !(S.ty && NOT.includes(k)) && (S.f[k] == null || S.f[k] === '' || k === 'sum' && blanks(S.f.sum).length > 0);
 const missing = () => Object.keys(NEED).filter(empty);
 
 // ---------- 화면 ----------
@@ -582,33 +585,75 @@ function syncOwn() {
 function form() { for (const k of F) $(k).value = S.f[k] ?? ''; acts(); draw(); }
 // 받는 곳: 구조, 구급은 우리 소방서(기본)와 충청남도지사 가운데 고름
 const toUs = () => !!S.ty && S.f.to !== 'do';
+// ---------- 구조, 구급 서식 (template2.hwpx, 한 장짜리) ----------
+const noDo = s => SIDO.test(s) ? s : '충남 ' + s, pB = s => s.split('\n').map(t => t.trim().replace(/^-\s*/, '')).filter(Boolean).join(' ');
+const big = () => { const w = noCN(S.f.addr).match(/^(.*?[읍면동])(?=\s|\d|$)/); return [w ? noDo(w[1]) : '', S.f.kind].filter(Boolean).join(' '); };
+const tNo = () => noV() ? [0, 2, 3, 4] : [2, 3, 4, 5];   // 인적사항을 빼면 번호를 하나씩 당김
+// 본문 한 줄씩: [문단 모양, [글자 모양, 글]...]. 번호는 template2.hwpx의 것
+function rowsT(m) {
+  const n = tNo(), gap = [40, [28, '']];
+  return [[39, [41, '1. 발생개요']], [39, [38, '  가. 일시: ' + m.when.replace('(신고)', '(신고접수)')]], ...(m.first ? [[40, [45, '     - ' + m.first]]] : []), [41, [38, '  나. 장소: '], [46, m.place]], [41, [38, '  다. 개요: '], [46, pB(m.sum || '')]], gap,
+    ...(noV() ? [] : [[40, [17, `${n[0]}. ${vicT()}`]], 'vic', gap]), [44, [17, `${n[1]}. 동원상황`]], [44, [15, '  가. 인  원: ' + m.ppl]], [44, [15, '  나. 장  비: ' + m.veh]], gap,
+    [40, [17, `${n[2]}. 조치사항`]], ...m.acts.map(t => [45, [15, ' ○ ' + t]]), gap, [31, [17, `${n[3]}. 위치도 및 현장사진`]]];
+}
+const CH2 = { 28: 500, 45: 1000 }, VW = [3380, 6329, 11696, 8762, 7727, 8212], VH = () => S.vic.length > 2 ? 1700 : 2354, FULL = 47058;
+const wdT = (t, h) => [...String(t)].reduce((n, c) => n + (c.charCodeAt(0) > 255 ? 1 : c === ' ' ? .5 : .56), 0) * h;
+const vicH = () => vicR().map(r => Math.max(VH(), 282 + 1300 * Math.max(...r.map((t, j) => Math.ceil(wdT(t, 1000) / (VW[j] - 282)))) - 300));
+// 한 장에 딱 차게: 줄 간격(155%)과 글자 크기(12pt), 그림 칸 높이를 맞춤. 그래도 넘치면 보통 크기로 두고 그림이 다음 쪽으로 감
+function plan(m) {
+  const R = rowsT(m), BODY = 58000 - 1948, tb = noV() ? 0 : 1282 + vicH().reduce((a, b) => a + b, 0) + 832;   // BODY: 1쪽 본문 칸에서 그림 칸이 쓸 수 있는 끝 (받은 서식과 같은 높이)
+  const sum = k => R.reduce((y, r) => { if (r === 'vic') return y; let h = 0, w = 0; for (const [c, t] of r.slice(1)) { const q = (CH2[c] || 1200) * k; h = Math.max(h, q); w += wdT(t, q); } const W = 47512 * .98; return y + h * (w > W ? 1 + Math.ceil((w - W) / (W - 2400)) : 1); }, 0);
+  let k = 1, sp = 155, P = 13552, one = false;
+  for (const q of [1, 11 / 12, 10 / 12]) {
+    const t = sum(q), at = v => BODY - tb - t * v / 100; if (at(130) < 11500) continue;
+    k = q; one = true; sp = at(155) < 13552 ? Math.max(130, Math.floor((BODY - tb - 13552) / t * 100)) : at(155) > 19000 ? Math.min(180, Math.floor((BODY - tb - 19000) / t * 100)) : 155; P = Math.min(26000, Math.floor(at(sp))); break;
+  }
+  // 위치도와 현장사진을 같은 너비로 나란히 놓음 (2칸이면 반반). 칸이 좁을수록 그림도 작게 그려 글자가 작아 보이지 않게 함
+  const c = Math.min(4, Math.max(2, +S.cl || 2)), w = Math.floor(FULL / c), pw = [1080, 900, 780][c - 2];
+  return { R, k, sp, P, one, c, w, pw, px: Math.round(pw * (P - 200) / (w - 85)) };
+}
+function paperT(m, btn, V) {
+  const p = plan(m), n = tNo(), us = toUs();
+  return `<div class="nt">공공기관의 정보공개에 관한 법률 제9조제1항제6호(개인정보)에 의한 비공개 대상 정보임</div><h3 class="bt">${S.f.addr ? '' : btn('addr') + ' '}${E(big())}${S.f.kind ? '' : ' ' + btn('kind')} 상황보고서</h3>
+<div class="box"><div class="to"><div>${us ? `수신: ${HQ.n}장<br>발신: ${HQ.n} 현장대응단장` : `수신: 충청남도지사<br>참조: 119종합상황실장<br>발신: ${HQ.n}장`}</div><div>보 고 일 시: ${E(m.rdate) || btn('rdate', '보고 일시')}<br><span class="fl">작 &nbsp;성 &nbsp;자: ${V('writer')}</span><br><span class="fl">보고책임자: ${V('boss')}</span></div></div>
+<table><tr class="c"><td>발신지</td><td>${HQ.n} 현장대응단</td><td>관할소방서</td><td>${HQ.n}</td><td>접수시간</td><td>${V('t0')}</td></tr><tr><td class="c">제목</td><td colspan="5"><b>${E(tit(m))}</b></td></tr></table>
+<div class="bd"><h4>1. 발생개요</h4><div class="i">가. 일시: ${E(m.when.replace('(신고)', '(신고접수)'))}</div>${m.first ? `<div class="n">- ${E(m.first)}</div>` : ''}<div class="i">나. 장소: ${E(m.place) || btn('addr')}</div>
+<div class="i ds2">다. 개요: ${m.sum ? E(pB(m.sum)).replace(BL, (x, i, t) => isBL(x, i, t) ? `<button type="button" data-f="sum">${x}</button>` : x) : btn('sum')}</div>
+${noV() ? '' : `<h4>${n[0]}. ${vicT()}</h4><table class="vt"><tr>${VC().map(q => `<th>${q[1]}</th>`).join('')}</tr>${vicR().map(r => `<tr>${r.map((t, j) => `<td>${E(t) || (j ? '' : btn('vic', '성명'))}</td>`).join('')}</tr>`).join('')}</table>`}
+<h4>${n[1]}. 동원상황</h4><div class="i">가. 인 &nbsp;원: ${E(m.ppl)} ${m.ppl === '0명' ? btn('ppl', '인원') : ''}</div><div class="i">나. 장 &nbsp;비: ${E(m.veh)} ${m.veh === '0대' ? btn('veh', '장비') : ''}</div>
+<h4>${n[2]}. 조치사항</h4>${m.acts.map(a => `<div class="i pre">○ ${E(a)}${/\(  :  \)/.test(a) ? ' ' + btn('acts', '시각') : ''}</div>`).join('')}
+<h4>${n[3]}. 위치도 및 현장사진</h4><div class="duo" style="grid-template-columns:repeat(${p.c},1fr);--h:${p.w}/${p.P}"><div class="dm">${mapU ? `<img class="mp" src="${mapU}" alt="위치도">` : btn('addr', '주소')}</div>${Array.from({ length: p.c - 1 }, (_, i) => `<div class="dp">${pics[i] ? `<img src="${pics[i].u}" alt="현장사진">` : btn('pics', '사진')}</div>`).join('')}<div class="dc">위치도</div><div class="dc" style="grid-column:2/-1">현장사진</div></div></div></div>${mapU && !mapOwn ? '<button type="button" class="edb" data-ed="1">위치도 고치기</button>' : ''}`;
+}
+const tit = m => [m.title && S.f.addr ? noDo(m.title) : m.title, '상황보고'].filter(Boolean).join(' ');
 function draw() {
   ckSoon();
   $('to').options[0].textContent = HQ.n;
   $('pun').setAttribute('aria-pressed', !!S.pu); $('ppl').classList.toggle('off', !!S.pu);
   $('bld').closest('label').hidden = isV(); $('bpw').hidden = !!S.ty || isV() || !buildings.length;
   autoLaw(); forest();
-  syncSum(); const H = lay(make()).px; if (H !== MH) { MH = H; if (S.pos && !mapOwn) { if (mapB) freeMap(); clearTimeout(mapT); mapT = setTimeout(refit, 400); } }
+  syncSum(); const Y = lay(make()), H = Y.px; if (H !== MH || Y.mw !== MW) { MH = H; MW = Y.mw; if (S.pos && !mapOwn) { if (mapB) freeMap(); clearTimeout(mapT); mapT = setTimeout(refit, 400); } }
   for (const k in NEED) $(k).classList.toggle('need', empty(k)); syncOwn();
   for (const [k, i] of [['p', PP.indexOf('산림재난대응단')], ['v', VV.indexOf('산불진화차')]]) $(k + i).closest('.step').parentElement.hidden = !isF() && !S[k][i];   // 산불일 때만 보이는 칸
   for (const [k, a] of [['p', S.p], ['v', S.v]]) a.forEach((n, i) => { const e = $(k + i); if (document.activeElement !== e) e.value = n; });
   const m = make(), btn = (k, t) => `<button type="button" data-f="${k}">${t || NEED[k]} 입력</button>`, V = k => m[k] ? E(m[k]) : btn(k), wm = ['sky', 'temp', 'hum', 'wind', 'dir', 'alert'].filter(k => S.f[k] == null || S.f[k] === '');
   const L = t => `<span class="lb">${[...t].join(' ')}</span>: `, B = '❍ ', ax = m.acts.map(a => E(a).replace('초진     (', '초진 &nbsp; &nbsp;❍ ('));
-  const n0 = noV() && S.ty === 'r' ? 3 : 4, mob = `<h4>${n0 - 1}. 동원상황</h4><div class="i">가. 인원: ${E(m.ppl)} ${m.ppl === '0명' ? btn('ppl', '인원') : ''}</div><div class="i">나. 장비: ${E(m.veh)} ${m.veh === '0대' ? btn('veh', '장비') : ''}</div>`;   // 인적사항을 빼면 동원상황을 1쪽으로 올리고, 구조는 번호도 하나씩 당김
+  if (S.ty) $('paper').innerHTML = paperT(m, btn, V); else {
+  const mob = `<h4>3. 동원상황</h4><div class="i">가. 인원: ${E(m.ppl)} ${m.ppl === '0명' ? btn('ppl', '인원') : ''}</div><div class="i">나. 장비: ${E(m.veh)} ${m.veh === '0대' ? btn('veh', '장비') : ''}</div>`;
+  const tail = `<h4>4. 조치사항</h4>${ax.map(a => `<div class="i pre">${B}${a}${/\(  :  \)/.test(a) ? ' ' + btn('acts', '시각') : ''}</div>`).join('')}
+<h4>5. 그 밖의 사항</h4><div class="i">${B}화재보험: ${V('ins')} / 언론보도: ${V('press')}</div><div class="i">${B}소방시설설치 및 작동유무: ${V('fac')}</div><div class="i">${B}기상: ${E(m.wx)} ${wm.map(k => btn(k)).join(' ')}</div>`;
   $('paper').innerHTML = `<div class="box"><div class="law"><span>■ 소방기본법 시행규칙 [별지 제1호서식] <i>&lt;개정 2016.1.27.&gt;</i></span><b>대외유출금지</b></div>
-<h3>${TYN[S.ty || '']} 등 사고상황보고서</h3>
-<div class="to"><div>${toUs() ? `수신: ${HQ.n}<br>발신: ${HQ.n} 현장대응단장` : `수신: 충청남도지사<br>참조: 119종합상황실장<br>발신: ${HQ.n}장`}</div><div>보고 일시: ${E(m.rdate) || btn('rdate', '보고 일시')}<br><span class="fl">작 &nbsp;성 &nbsp;자: ${V('writer')}</span><br><span class="fl">보고책임자: ${V('boss')}</span></div></div>
+<h3>화재 등 사고상황보고서</h3>
+<div class="to"><div>수신: 충청남도지사<br>참조: 119종합상황실장<br>발신: ${HQ.n}장</div><div>보고 일시: ${E(m.rdate) || btn('rdate', '보고 일시')}<br><span class="fl">작 &nbsp;성 &nbsp;자: ${V('writer')}</span><br><span class="fl">보고책임자: ${V('boss')}</span></div></div>
 <table><tr class="c"><td>발신지</td><td>${HQ.n} 현장대응단</td><td>관할소방서</td><td>${HQ.n}</td><td>접수시간</td><td>${V('t0')}</td></tr><tr><td class="c">제목</td><td colspan="5">${S.f.addr ? '' : btn('addr') + ' '}${S.f.kind ? '' : btn('kind') + ' '}<b>${E(m.title).replace('○○', btn('no', '번호')).replace('법정 OR 비법정', btn('law', '법정/비법정'))}</b></td></tr></table>
 <div class="bd p1"><h4><span>1. 발생개요</span><span class="r">&lt;신고 건수: ${S.f.calls ? E(m.calls) + '건' : btn('calls')}&gt;</span></h4>
-<div class="i">가. ${L('일시')}${E(m.when)}</div><div class="n">※ ${E(m.first)}</div><div class="i">나. ${L('장소')}${E(m.place) || btn('addr')}</div>${S.ty ? '' : `<div class="i">다. ${L('대상')}${V('target')}</div>${isV() ? '' : `<div class="n">※ 건물구조: ${V('bld')}</div>`}
-<div class="i">라. ${L('소유자')}${V('own')}</div><div class="i">마. ${L('점유자')}${V('occ')}</div><div class="i">바. ${L('원인')}<b>${V('cause')}</b></div>`}<div class="i">${S.ty ? '다' : '사'}. 사고개요</div>${m.sum ? m.sum.split('\n').map(t => `<div class="i sm${/^\s*-/.test(t) ? ' ds' : ''}">${E(t.trim()).replace(BL, (x, i, t) => isBL(x, i, t) ? `<button type="button" data-f="sum">${x}</button>` : x)}</div>`).join('') : `<div class="i">${btn('sum')}</div>`}
-${S.ty ? `${noV() && S.ty === 'r' ? '' : `<h4>2. ${S.ty === 'e' ? '피해상황' : vicT()}</h4>`}${S.ty === 'e' ? `<div class="i">가. 인명피해: ${V('hurt')}</div>` : ''}${noV() ? mob : `<table class="vt"><tr>${VC().map(q => `<th>${q[1]}</th>`).join('')}</tr>${vicR().map(r => `<tr>${r.map((t, j) => `<td>${E(t) || (j ? '' : btn('vic', '성명'))}</td>`).join('')}</tr>`).join('')}</table>`}` : `<h4>2. 피해상황</h4><div class="i">가. 인명피해: ${V('hurt')}</div><div class="i">나. 재산피해: ${V('loss')}</div>`}</div>
+<div class="i">가. ${L('일시')}${E(m.when)}</div><div class="n">※ ${E(m.first)}</div><div class="i">나. ${L('장소')}${E(m.place) || btn('addr')}</div><div class="i">다. ${L('대상')}${V('target')}</div>${isV() ? '' : `<div class="n">※ 건물구조: ${V('bld')}</div>`}
+<div class="i">라. ${L('소유자')}${V('own')}</div><div class="i">마. ${L('점유자')}${V('occ')}</div><div class="i">바. ${L('원인')}<b>${V('cause')}</b></div><div class="i">사. 사고개요</div>${m.sum ? m.sum.split('\n').map(t => `<div class="i sm${/^\s*-/.test(t) ? ' ds' : ''}">${E(t.trim()).replace(BL, (x, i, t) => isBL(x, i, t) ? `<button type="button" data-f="sum">${x}</button>` : x)}</div>`).join('') : `<div class="i">${btn('sum')}</div>`}
+<h4>2. 피해상황</h4><div class="i">가. 인명피해: ${V('hurt')}</div><div class="i">나. 재산피해: ${V('loss')}</div></div>
 <div class="ft">210mm×297mm[백상지(80g/㎡) 또는 중질지(80g/㎡)]</div></div>
-<div class="box bd">${noV() ? '' : mob}
-<h4>${n0}. 조치사항</h4>${ax.map(a => `<div class="i pre">${B}${a}${/\(  :  \)/.test(a) ? ' ' + btn('acts', '시각') : ''}</div>`).join('')}
-<h4>${n0 + 1}. 그 밖의 사항</h4><div class="i">${B}${S.ty ? '' : `화재보험: ${V('ins')} / `}언론보도: ${V('press')}</div>${S.ty ? '' : `<div class="i">${B}소방시설설치 및 작동유무: ${V('fac')}</div>`}<div class="i">${B}기상: ${E(m.wx)} ${wm.map(k => btn(k)).join(' ')}</div></div>
+<div class="box bd">${mob}${tail}</div>
 <h4 class="big">□ 위치도</h4>${mapU ? `<img class="mp" src="${mapU}" alt="위치도">${mapOwn ? '' : '<button type="button" class="edb" data-ed="1">위치도 고치기</button>'}` : `<div class="i">${btn('addr', '주소를 넣고 찾기를 누르면 그려집니다 / 주소')}</div>`}
 <h4 class="big">□ 현장사진</h4><div class="ph">${(pics.length ? pics : [0, 0]).concat(pics.length % 2 ? [0] : []).map(p => `<div>${p ? `<img src="${p.u}" alt="현장사진">` : btn('pics', '사진')}</div>`).join('')}</div>`;
+  }
   fitOut();
   const n = missing().length + S.a.filter(a => !tm(a.t)).length + (mapB ? 0 : 1) + (pics.length ? 0 : 1) + (m.ppl === '0명') + (m.veh === '0대') + (S.ty && !S.vn ? S.vic.filter(r => !r[0]).length : 0);
   document.querySelector('[data-go=out]').textContent = n ? `보고서 (빈칸 ${n})` : '보고서'; keep(); return n;
@@ -618,17 +663,40 @@ ${S.ty ? `${noV() && S.ty === 'r' ? '' : `<h4>2. ${S.ty === 'e' ? '피해상황'
 const X = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '');
 let pid = 1279851430;
 const pic = (ref, w, h, W, H, chr) => { const id = pid++, ow = w * 75, oh = h * 75; return `<hp:pic id="${id}" zOrder="${id % 1000}" numberingType="PICTURE" textWrap="TOP_AND_BOTTOM" textFlow="BOTH_SIDES" lock="0" dropcapstyle="None" href="" groupLevel="0" instid="${id - 1e9}" reverse="0"><hp:offset x="0" y="0"/><hp:orgSz width="${ow}" height="${oh}"/><hp:curSz width="${W}" height="${H}"/><hp:flip horizontal="0" vertical="0"/><hp:rotationInfo angle="0" centerX="${W >> 1}" centerY="${H >> 1}" rotateimage="1"/><hp:renderingInfo><hc:transMatrix e1="1" e2="0" e3="0" e4="0" e5="1" e6="0"/><hc:scaMatrix e1="${(W / ow).toFixed(6)}" e2="0" e3="0" e4="0" e5="${(H / oh).toFixed(6)}" e6="0"/><hc:rotMatrix e1="1" e2="0" e3="0" e4="0" e5="1" e6="0"/></hp:renderingInfo><hc:img binaryItemIDRef="${ref}" bright="0" contrast="0" effect="REAL_PIC" alpha="0"/><hp:imgRect><hc:pt0 x="0" y="0"/><hc:pt1 x="${ow}" y="0"/><hc:pt2 x="${ow}" y="${oh}"/><hc:pt3 x="0" y="${oh}"/></hp:imgRect><hp:imgClip left="0" right="${ow}" top="0" bottom="${oh}"/><hp:inMargin left="0" right="0" top="0" bottom="0"/><hp:imgDim dimwidth="${ow}" dimheight="${oh}"/><hp:effects/><hp:sz width="${W}" widthRelTo="ABSOLUTE" height="${H}" heightRelTo="ABSOLUTE" protect="0"/><hp:pos treatAsChar="${chr}" affectLSpacing="0" flowWithText="1" allowOverlap="0" holdAnchorAndSO="0" vertRelTo="PARA" horzRelTo="COLUMN" vertAlign="TOP" horzAlign="LEFT" vertOffset="0" horzOffset="0"/><hp:outMargin left="0" right="0" top="0" bottom="0"/></hp:pic>`; };
-const vicTbl = () => {
-  const W = S.ty === 'e' ? [6600, 7200, 8000, 9000, 8600, 7600] : [8600, 9000, 10400, 8600, 10400], H = 2100, R = [VC().map(q => q[1]), ...vicR()], sum = W.reduce((a, b) => a + b);
-  return `<hp:tbl id="1137337258" zOrder="2" numberingType="TABLE" textWrap="TOP_AND_BOTTOM" textFlow="BOTH_SIDES" lock="0" dropcapstyle="None" pageBreak="CELL" repeatHeader="1" rowCnt="${R.length}" colCnt="${W.length}" cellSpacing="0" borderFillIDRef="5" noAdjust="0"><hp:sz width="${sum}" widthRelTo="ABSOLUTE" height="${H * R.length}" heightRelTo="ABSOLUTE" protect="0"/><hp:pos treatAsChar="1" affectLSpacing="0" flowWithText="1" allowOverlap="0" holdAnchorAndSO="0" vertRelTo="PARA" horzRelTo="PARA" vertAlign="TOP" horzAlign="LEFT" vertOffset="0" horzOffset="0"/><hp:outMargin left="140" right="140" top="140" bottom="140"/><hp:inMargin left="141" right="141" top="141" bottom="141"/>${R.map((r, i) => `<hp:tr>${r.map((t, j) => `<hp:tc name="" header="0" hasMargin="0" protect="0" editable="0" dirty="0" borderFillIDRef="5"><hp:subList id="" textDirection="HORIZONTAL" lineWrap="BREAK" vertAlign="CENTER" linkListIDRef="0" linkListNextIDRef="0" textWidth="0" textHeight="0" hasTextRef="0" hasNumRef="0"><hp:p id="2147483648" paraPrIDRef="22" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0"><hp:run charPrIDRef="23"><hp:t>${X(t)}</hp:t></hp:run></hp:p></hp:subList><hp:cellAddr colAddr="${j}" rowAddr="${i}"/><hp:cellSpan colSpan="1" rowSpan="1"/><hp:cellSz width="${W[j]}" height="${H}"/><hp:cellMargin left="141" right="141" top="141" bottom="141"/></hp:tc>`).join('')}</hp:tr>`).join('')}</hp:tbl>`;
-};
 // 작성자와 보고책임자: 두 명을 써도 한 줄에 들어가게 자간을 좁힘. 자간으로 모자라면 장평(글자 폭)도 줄임. [자간, 장평]
 const LW = 23616 * .95 / 1200;   // 칸 너비(글자 12pt 기준 글자 수), 5%는 여유
 const fitW = t => { const w = [...t].reduce((n, c) => n + (c.charCodeAt(0) > 255 ? 1 : c === ' ' ? .5 : /[A-Za-z0-9]/.test(c) ? .6 : .4), 0), k = LW / w, sp = Math.max(-15, Math.min(-3, Math.floor((k - 1) * 100))); return [sp, k >= .85 ? 100 : Math.max(75, Math.floor(k / .85 * 100))]; };
 const fitL = { writer: () => fitW('작  성  자: ' + (S.f.writer || '')), boss: () => fitW('보고책임자: ' + (S.f.boss || '')) };
 // 화면의 보고서도 같은 두 줄의 자간을 칸 너비에 맞춤. 휴대폰처럼 칸이 좁아 자간만으로 안 되면 두 줄로 둠
 function fitOut() { for (const f of document.querySelectorAll('#out .fl')) { f.style.cssText = 'white-space:nowrap'; const p = f.parentNode, w = p.clientWidth - 12, o = f.getBoundingClientRect().width; if (!p.clientWidth || o <= w) continue; const n = [...f.textContent].length, ls = (w - o) / n - .05, em = parseFloat(getComputedStyle(f).fontSize); f.style.cssText = ls > -.16 * em ? `white-space:nowrap;letter-spacing:${ls.toFixed(2)}px` : ''; } }
+// 구조, 구급 한글 파일
+async function hwpxT() {
+  const z = await JSZip.loadAsync(await (await fetch('template2.hwpx')).arrayBuffer()), rd = f => z.file(f).async('string'), items = [];
+  for (let q; q !== mapP || mapT;) { if (mapT) refit(); q = mapP; await q; }   // 줄 수가 막 바뀌었으면 위치도를 다 그린 뒤에 담음
+  const m = make(), p = plan(m); let s = await rd('Contents/section0.xml'), hd = await rd('Contents/header.xml'); const hpf = await rd('Contents/content.hpf');
+  const img = (n, b) => { items.push(`<opf:item id="image${n}" href="BinData/image${n}.jpg" media-type="image/jpg" isEmbeded="1"/>`); z.file(`BinData/image${n}.jpg`, b, { compression: 'STORE' }); return 'image' + n; };
+  // 모양을 하나 베껴 고친 것을 더함
+  const more = (tag, list, id, f) => { const n = +new RegExp(`<hh:${list} itemCnt="(\\d+)"`).exec(hd)[1], q = f(new RegExp(`<hh:${tag} id="${id}"[\\s\\S]*?</hh:${tag}>`).exec(hd)[0].replace(`id="${id}"`, `id="${n}"`)); hd = hd.replace(new RegExp(`(<hh:${list} itemCnt=")\\d+`), `$1${n + 1}`).replace(`</hh:${list}>`, () => q + `</hh:${list}>`); return n; };
+  const mc = {}, mp = {}, cid = c => p.k === 1 ? c : mc[c] ??= more('charPr', 'charProperties', c, q => q.replace(/height="(\d+)"/, (_, h) => `height="${Math.round(h * p.k / 50) * 50}"`)), pid2 = i => p.sp === 155 ? i : mp[i] ??= more('paraPr', 'paraProperties', i, q => q.replace(/(<hh:lineSpacing type="PERCENT" value=")\d+/g, `$1${p.sp}`));
+  const run = (c, t) => `<hp:run charPrIDRef="${c}">${t}</hp:run>`, par = (i, r) => `<hp:p id="0" paraPrIDRef="${i}" styleIDRef="0" pageBreak="0" columnBreak="0" merged="0">${r}</hp:p>`, tx = t => `<hp:t>${X(t)}</hp:t>`;
+  const tc = (b, r, c, w, h, body, rs = 1, cs = 1) => `<hp:tc name="" header="0" hasMargin="0" protect="0" editable="0" dirty="0" borderFillIDRef="${b}"><hp:subList id="" textDirection="HORIZONTAL" lineWrap="BREAK" vertAlign="CENTER" linkListIDRef="0" linkListNextIDRef="0" textWidth="0" textHeight="0" hasTextRef="0" hasNumRef="0">${body}</hp:subList><hp:cellAddr colAddr="${c}" rowAddr="${r}"/><hp:cellSpan colSpan="${cs}" rowSpan="${rs}"/><hp:cellSz width="${w}" height="${h}"/><hp:cellMargin left="141" right="141" top="141" bottom="141"/></hp:tc>`;
+  const tbl = (id, R, cols, w, h, im) => `<hp:tbl id="${id}" zOrder="${id % 10}" numberingType="TABLE" textWrap="TOP_AND_BOTTOM" textFlow="BOTH_SIDES" lock="0" dropcapstyle="None" pageBreak="CELL" repeatHeader="1" rowCnt="${R.length}" colCnt="${cols}" cellSpacing="0" borderFillIDRef="10" noAdjust="1"><hp:sz width="${w}" widthRelTo="ABSOLUTE" height="${h}" heightRelTo="ABSOLUTE" protect="0"/><hp:pos treatAsChar="1" affectLSpacing="0" flowWithText="1" allowOverlap="0" holdAnchorAndSO="0" vertRelTo="PARA" horzRelTo="COLUMN" vertAlign="TOP" horzAlign="LEFT" vertOffset="0" horzOffset="0"/><hp:outMargin left="141" right="141" top="141" bottom="141"/><hp:inMargin left="${im}" right="${im}" top="${im}" bottom="${im}"/>${R.map(r => `<hp:tr>${r.join('')}</hp:tr>`).join('')}</hp:tbl><hp:t/>`;
+  const vic = () => { const H = [1282, ...vicH()], L = [VC().map(q => q[1]), ...vicR()], e = L.length - 1; return tbl(2100315381, L.map((r, i) => r.map((t, j) => tc(!i ? j ? j < 5 ? 14 : 15 : 13 : i < e ? 10 : j ? j < 5 ? 17 : 18 : 16, i, j, VW[j], H[i], par(i ? 26 : 25, run(i ? 34 : 33, tx(t)))))), 6, 46106, H.reduce((a, b) => a + b), 141); };
+  const pc = (n, b, w, h, W, H) => pic(img(n, b), w, h, W, H, 1), cell = t => par(24, run(31, t + '<hp:t/>')), pw = Math.min(p.w - 150, Math.floor((p.P - 150) * 1128 / 700));
+  const mapC = mapB ? pc(1, mapOwn ? await crop(mapB, MW, MH) : mapB, MW, MH, p.w - 85, p.P - 200) : '';
+  const G = [[tc(10, 0, 0, p.w, p.P, cell(mapC))], [tc(10, 1, 0, p.w, 1666, par(19, run(29, tx('위치도')))), tc(10, 1, 1, p.w * (p.c - 1), 1666, par(19, run(29, tx('현장사진'))), 1, p.c - 1)]];
+  for (let i = 1; i < p.c; i++) { const q = pics[i - 1]; G[0].push(tc(10, 0, i, p.w, p.P, cell(q ? pc(i + 1, q.b, 1128, 700, pw, Math.round(pw * 700 / 1128)) : ''))); }
+  const body = p.R.map(r => r === 'vic' ? par(40, run(33, vic())) : par(pid2(r[0]), r.slice(1).map(([c, t]) => run(cid(c), tx(t))).join(''))).join('') + par(33, run(20, tbl(2100315387, G, p.c, p.w * p.c, p.P + 1666, 0)));
+  const to = toUs() ? [`수신: ${HQ.n}장`, `발신: ${HQ.n} 현장대응단장`] : ['수신: 충청남도지사', '참조: 119종합상황실장', `발신: ${HQ.n}장`];
+  s = s.replace(/<hp:p (?:(?!<hp:p ).)*?\{\{to\}\}.*?<\/hp:p>/s, q => to.map(t => q.replace('{{to}}', () => X(t))).join('')).replaceAll('금산소방서', HQ.n);
+  for (const k of ['writer', 'boss']) { const [a, b] = fitL[k](); if (a === -3 && b === 100) continue; const id = more('charPr', 'charProperties', 38, q => q.replace(/<hh:spacing [^>]*>/, x => x.replace(/"-?\d+"/g, `"${a}"`)).replace(/<hh:ratio [^>]*>/, x => x.replace(/"\d+"/g, `"${b}"`))), i = s.indexOf(`{{${k}}}`), j = s.lastIndexOf('<hp:run ', i); s = s.slice(0, j) + s.slice(j).replace(/charPrIDRef="\d+"/, `charPrIDRef="${id}"`); }
+  const H = Math.round(p.one ? 58322 : 51303); s = s.replace('height="51303"', `height="${H}"`).replace('height="72408"', `height="${72408}"`);
+  const all = { ...m, big: [big(), '상황보고서'].filter(Boolean).join(' '), title: tit(m), BODY: 0 }; s = s.replace(/\{\{(\w+)\}\}/g, (_, k) => k === 'BODY' ? body : X(all[k]));
+  z.file('Contents/section0.xml', s); z.file('Contents/header.xml', hd); z.file('Contents/content.hpf', hpf.replace('{{ITEMS}}', items.join(''))); z.file('mimetype', 'application/hwp+zip', { compression: 'STORE' });
+  return z.generateAsync({ type: 'blob', mimeType: 'application/hwp+zip', compression: 'DEFLATE' });
+}
 async function hwpx() {
+  if (S.ty) return hwpxT();
   const z = await JSZip.loadAsync(await (await fetch('template.hwpx')).arrayBuffer()), rd = f => z.file(f).async('string'), m = make();
   // 작성자와 보고책임자 줄은 자간 -3 글자 모양(서식의 21번)으로. 이름이 두 줄로 넘어가지 않게
   const look = (t, k, c) => { const e = t.indexOf(`{{${k}}}`), b = t.lastIndexOf('<hp:p ', e); return t.slice(0, b) + t.slice(b, e).replace(/charPrIDRef="\d+"/g, `charPrIDRef="${c}"`) + t.slice(e); };
@@ -648,23 +716,6 @@ async function hwpx() {
   s = s.replace(/<hp:run charPrIDRef="\d+"><hp:t> +<\/hp:t><\/hp:run><hp:run charPrIDRef="\d+"><hp:t>(※ (?:\{\{first|건물구조))/g, '<hp:run charPrIDRef="30"><hp:t>    </hp:t></hp:run><hp:run charPrIDRef="32"><hp:t>$1');
   s = s.replaceAll('금산소방서', HQ.n);
   if (isV()) rep('bld', []);
-  // 인적사항을 뺄 때: 동원상황(제목, 인원, 장비)을 1쪽으로 옮기고 2쪽 상자는 그만큼 줄임
-  const noVic = () => {
-    const at = t => s.lastIndexOf('<hp:p ', s.indexOf(t)), end = i => s.indexOf('</hp:p>', i) + 7, a = at('3. 동원상황'), b = at('4. 조치사항'); let mo = s.slice(a, b); s = s.slice(0, a) + s.slice(b);
-    const c = mo.lastIndexOf('<hp:p '), gap = mo.slice(c); mo = mo.slice(0, c);
-    if (S.ty === 'e') { const i = end(at('{{hurt}}')); s = s.slice(0, i) + gap + mo + s.slice(i); }
-    else { const i = at('2. ' + vicT()); s = s.slice(0, i) + mo.replace('3. 동원상황', '2. 동원상황') + s.slice(end(at('{{hurt}}'))); s = s.replace('4. 조치사항', '3. 조치사항').replace(/>5(<\/hp:t>(?:(?!<hp:p ).)*?그 밖의)/s, '>4$1'); }
-    s = s.replace('height="29519"', 'height="22619"').replace('height="31646"', 'height="24746"');
-  };
-  if (S.ty) {   // 구조, 구급: 화재에만 쓰는 줄을 빼고 인적사항 표를 넣음
-    for (const k of ['target', 'bld', 'own', 'occ', 'cause', 'loss', 'fac']) rep(k, []);
-    s = s.replace('화재 등 사고상황보고서', TYN[S.ty] + ' 등 사고상황보고서').replace('사. 사고개요', '다. 사고개요').replace('2. 피해상황', S.ty === 'e' ? '$&' : '2. ' + vicT()).replace('화재보험: {{ins}} / ', '');
-    if (toUs()) s = s.replace('수신: 충청남도지사', '수신: ' + HQ.n).replace(/<hp:p (?:(?!<hp:p ).)*?참조: 119종합상황실장.*?<\/hp:p>/s, '').replace(/발신: [^<]*소방서장\s*/, `발신: ${HQ.n} 현장대응단장`);
-    if (noV()) noVic(); else {
-    const tb = vicTbl(); if (S.ty === 'e') rep('hurt', [m.hurt, '{{hurt}}']);
-    s = s.replace(/(<hp:run charPrIDRef="\d+">)<hp:t>[^<]*\{\{hurt\}\}<\/hp:t><\/hp:run>/, (_, a) => a + tb + '<hp:t/></hp:run>');
-    }
-  }
   rep('first', [m.first]);
   rep('act', m.acts.length ? m.acts.map(t => t.replace('초진     (', '초진    \uf06d (')) : ['']); // 사고개요: "- "로 시작하는 줄은 원래 서식의 내어쓰기(41번 문단 모양)로 둘째 줄부터 글자에 맞추고, 줄은 단어 단위로 바뀜 (서식의 BREAK_WORD가 한글에서는 어절 단위)
   const SL = String(m.sum || '').split('\n').map(t => t.trim()); rep('sum', SL.map((_, i) => `{{sum${i}}}`));
@@ -777,6 +828,7 @@ $('acts').addEventListener('keydown', e => { if (e.key !== 'Enter' || e.isCompos
   $('hql').onclick = e => { const k = e.target.dataset.hq; if (!k) return; if (k === hqId) return $('hqd').close(); keep(); hqId = k; try { localStorage.setItem('report_hq', k); } catch (x) {} if (k === HK) $('hqd').close(); else location.reload(); };
   if (!HQS[hqId]) { hqId = ''; show(); }
 }
+$('cls').onclick = e => { const c = e.target.dataset.cl; if (c) { S.cl = +c; cellUI(); draw(); } };
 $('von').onchange = e => { S.vn = e.target.checked ? 0 : 1; vicOn(); draw(); };
 $('vic').addEventListener('input', e => { const [i, j] = e.target.dataset.vc.split(','); S.vic[i][j] = e.target.value; if (j === '0') e.target.classList.toggle('need', !e.target.value); draw(); });
 // 오타 찾기: 보고서 화면에 파란 글씨로 표시함. 한글 파일에는 색이 안 들어가고, 글은 앱 밖으로 보내지 않음
@@ -841,7 +893,7 @@ function typos(t, sp) {
   if (sp) for (const f of dFind(t)) add(f.i, f.n, f.r);
   return L.sort((a, b) => a.i - b.i);
 }
-const ckAll = () => [...['spot', 'kind', 'target', 'cause', 'sum', 'hurt', 'loss', 'ins', 'fac', 'press'].filter(k => S.f[k] && !(S.ty && NONE.includes(k)) && !(k === 'spot' && !S.ty)).map(k => [S.f, k, () => $(k)]), ...S.a.map((a, i) => [a, 'x', () => document.querySelector(`[data-a="${i},x"]`)]), ...(S.ty && !S.vn ? S.vic.flatMap((r, i) => VC().filter(q => q[0]).map(q => [r, q[0], () => document.querySelector(`[data-vc="${i},${q[0]}"]`)])) : [])];
+const ckAll = () => [...['spot', 'kind', 'target', 'cause', 'sum', 'hurt', 'loss', 'ins', 'fac', 'press'].filter(k => S.f[k] && !(S.ty && NOT.includes(k)) && !(k === 'spot' && !S.ty)).map(k => [S.f, k, () => $(k)]), ...S.a.map((a, i) => [a, 'x', () => document.querySelector(`[data-a="${i},x"]`)]), ...(S.ty && !S.vn ? S.vic.flatMap((r, i) => VC().filter(q => q[0]).map(q => [r, q[0], () => document.querySelector(`[data-vc="${i},${q[0]}"]`)])) : [])];
 let CK = [], ckT = 0;
 const SPK = ['spot', 'cause', 'sum', 'hurt', 'loss', 'press', 'x'];
 function ckShow() {

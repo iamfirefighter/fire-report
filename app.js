@@ -36,7 +36,7 @@ let MAIN = ST[0].k; try { const k = localStorage.getItem(KEY('report_main')); if
 const $ = i => document.getElementById(i), E = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const NEED = { no: '보고서 번호', law: '법정/비법정', date: '신고 날짜', t0: '신고 시각', calls: '신고 건수', kind: '사고 종류', addr: '주소', target: '대상', bld: '건물구조', own: '소유자', occ: '점유자', cause: '원인', sum: '사고개요', hurt: '인명피해', loss: '재산피해', sky: '날씨', temp: '기온', hum: '습도', wind: '풍속', dir: '풍향', alert: '기상특보', ins: '화재보험', press: '언론보도', fac: '소방시설', writer: '작성자', boss: '보고책임자' };
 const F = [...Object.keys(NEED), 'road', 'km1', 'km2', 'unit', 'rdate', 'spot', 'to'];
-const PP = ['소방', '의소대', '경찰', '한전', '산림재난대응단', '기타'], VV = ['지휘/조사', '펌프', '탱크', '사다리', '굴절', '구조', '구급', '경찰', '한전', '산불진화차'];
+const PP = ['소방', '의소대', '경찰', '한전', '산림재난대응단', '기타'], VV = ['지휘/조사', '펌프', '탱크', '사다리', '굴절', '구조', '구급', '경찰', '한전', '산불진화차', '화학', '제독'], VO = [0, 1, 2, 3, 4, 5, 6, 10, 11, 7, 8, 9];   // VO: 장비를 보여 주는 차례 (자리 번호는 쓰던 보고서 때문에 그대로 둠)
 const p2 = n => String(n).padStart(2, '0');
 const local = d => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
 // 조치사항 기본 순서 [버튼 글자, 문구, 이미 있는지 찾는 말]. 새 보고서에 미리 적어 두고 시각만 넣음
@@ -449,7 +449,7 @@ const day = s => { if (!s) return ''; const d = new Date(s.slice(0, 10) + 'T00:0
 const SIDO = /^(서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충북|전북|전남|경북|경남|제주|충청북도|전라[남북]도|경상[남북]도)(특별시|광역시|특별자치시|특별자치도|도|시)?(?=\s)/;
 const noCN = s => String(s || '').trim().replace(/^(충남|충청남도)\s*/, ''), withDo = s => SIDO.test(s) ? s : '충청남도 ' + s;
 function make() {
-  const f = S.f, t0 = tm(f.t0), [fin, done] = { r: [4], e: [7, 5] }[S.ty]?.map(i => [tpl(S.ty)[i][0], tm((S.a.find(a => tpl(S.ty)[i][2].test(a.x)) || {}).t)]).find(q => q[1]) || ['완진', S.ty ? '' : tm((S.a.find(a => a.x === '완진') || {}).t)], cnt = (L, a) => { const n = a.reduce((x, y) => x + y, 0); return [n, L.map((k, i) => a[i] ? `${k.replace('/', '·')} ${a[i]}` : '').filter(Boolean).join(', ')]; };
+  const f = S.f, t0 = tm(f.t0), [fin, done] = { r: [4], e: [7, 5] }[S.ty]?.map(i => [tpl(S.ty)[i][0], tm((S.a.find(a => tpl(S.ty)[i][2].test(a.x)) || {}).t)]).find(q => q[1]) || ['완진', S.ty ? '' : tm((S.a.find(a => a.x === '완진') || {}).t)], cnt = (L, a) => { const n = a.reduce((x, y) => x + y, 0); return [n, (L === VV ? VO.map(i => [L[i], i]) : L.map((k, i) => [k, i])).map(([k, i]) => a[i] ? `${k.replace('/', '·')} ${a[i]}` : '').filter(Boolean).join(', ')]; };
   const u = unit(), ca = cmdArr(), fa = firstArr() || (S.mg ? ca : null), mi = a => { const s = a ? since(a.t) : NaN; return isNaN(s) ? '' : `(${s}분)`; }, bare = noCN(f.addr);
   const lot = bare.match(/(\S+리\s*(?:산\s*)?\d+(?:-\d+)?)$/), P = cnt(PP, S.p), V = cnt(VV, S.v), acts = [];
   for (const a of S.a) { const s = `(${tm(a.t) || '  :  '}) ${a.x}`; if (a.x === '완진' && acts.length && / 초진$/.test(acts[acts.length - 1])) acts[acts.length - 1] += '     ' + s; else acts.push(s); }
@@ -636,7 +636,7 @@ function draw() {
   $('bld').closest('label').hidden = isV(); $('bpw').hidden = !!S.ty || isV() || !buildings.length;
   autoLaw(); forest();
   syncSum(); const Y = lay(make()), H = Y.px; if (H !== MH || Y.mw !== MW) { MH = H; MW = Y.mw; if (S.pos && !mapOwn) { if (mapB) freeMap(); clearTimeout(mapT); mapT = setTimeout(refit, 400); } }
-  for (const k in NEED) $(k).classList.toggle('need', empty(k)); syncOwn(); owUI();
+  for (const k in NEED) $(k).classList.toggle('need', empty(k)); syncOwn(); owUI(); rosUI();
   for (const [k, i] of [['p', PP.indexOf('산림재난대응단')], ['v', VV.indexOf('산불진화차')]]) $(k + i).closest('.step').parentElement.hidden = !isF() && !S[k][i];   // 산불일 때만 보이는 칸
   for (const [k, a] of [['p', S.p], ['v', S.v]]) a.forEach((n, i) => { const e = $(k + i); if (document.activeElement !== e) e.value = n; });
   const m = make(), btn = (k, t) => `<button type="button" data-f="${k}">${t || NEED[k]} 입력</button>`, V = k => m[k] ? E(m[k]) : btn(k), wm = ['sky', 'temp', 'hum', 'wind', 'dir', 'alert'].filter(k => S.f[k] == null || S.f[k] === '');
@@ -766,7 +766,7 @@ async function save() {
 const go = v => { document.body.dataset.v = v; document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-pressed', b.dataset.go === v)); fitOut(); };
 // 인원 수를 아직 모를 때: 보고서에 "조사 중"으로 나옴. 숫자를 고치면 저절로 꺼짐
 const t0u = e => { if (!e.target.closest('#pun')) return false; S.pu = S.pu ? 0 : 1; draw(); return true; };
-steps('ppl', PP, 'p'); $('ppl').insertAdjacentHTML('beforeend', '<div class="pu"><span aria-hidden="true">&nbsp;</span><button type="button" id="pun" aria-pressed="false">조사 중</button></div>'); steps('veh', VV, 'v'); 
+steps('ppl', PP, 'p'); $('ppl').insertAdjacentHTML('beforeend', '<div class="pu"><span aria-hidden="true">&nbsp;</span><button type="button" id="pun" aria-pressed="false">조사 중</button></div>'); steps('veh', VV, 'v'); { const d = [...$('veh').children]; $('veh').append(...VO.map(i => d[i])); } 
 $('unit').innerHTML = '<option value="">가까운 순서로 자동</option>' + ST.map(s => `<option value="${s.k}">${s.lb}</option>`).join('');
 $('find').onclick = lookup; $('save').onclick = save;
 $('pf').onchange = e => { const L = [...e.target.files]; e.target.value = ''; if (L.length) job('사진', addPics(L)); };
@@ -776,12 +776,72 @@ async function ownMap(f) { let b = null; try { b = await crop(f, MW, MH); } catc
 $('mf').onchange = e => { const f = e.target.files[0]; if (f) job('사진', ownMap(f)); };
 $('mk').onclick = () => { S.f.sum = ''; delete S.sl; draw(); form(); };
 $('sum').addEventListener('click', e => { const t = e.target, c = t.selectionStart; if (c !== t.selectionEnd) return; for (const m of blanks(t.value)) if (c >= m.index && c <= m.index + m[0].length) return t.setSelectionRange(m.index, m.index + m[0].length); });   // 빈칸을 누르면 통째로 골라져 바로 고쳐 쓸 수 있음
+// ---------- 편성표로 인원과 장비 채우기 (금산) ----------
+// 편성표(hwpx)는 이 기기에서만 읽음. 이름은 겹치는 사람을 가리려고 번호로만 바꾼 뒤 버리고, 차량별 번호와 대수만 남김
+const ROK = HK === 'geumsan', RKEY = KEY('report_ros'), CAR = [[/화학/, 10], [/제독/, 11], [/지휘|조사/, 0], [/굴절/, 4], [/사다리/, 3], [/탱크/, 2], [/펌|카프/, 1], [/구급|급차|음압/, 6], [/구조/, 5]];
+let ros = null; if (ROK) try { ros = JSON.parse(localStorage.getItem(RKEY)); } catch (e) {}
+async function readRos(file) {
+  const z = await JSZip.loadAsync(file), fs = Object.keys(z.files).filter(f => /Contents\/section\d+\.xml$/.test(f)).sort(), id = new Map(), U = []; let date = null;
+  const kids = (e, n) => [...e.children].filter(c => c.localName === n), all = (e, n) => [...e.getElementsByTagNameNS('*', n)], txt = e => all(e, 'p').map(p => all(p, 't').map(t => t.textContent).join('')).join(' ').trim();
+  const who = s => (s.match(/[가-힣]+/g) || []).filter(w => w.length > 1 && w.length < 5 && !/^(공석|결원|없음|주간|야간|연가|휴가|병가|교육|출장|지원)$/.test(w)).map(w => { if (!id.has(w)) id.set(w, id.size + 1); return id.get(w); });
+  for (const f of fs) {
+    const X = new DOMParser().parseFromString(await z.file(f).async('string'), 'text/xml');
+    if (!date) { const m = /(20\d\d)\s*\.\s*(\d{1,2})\s*\.\s*(\d{1,2})\s*\./.exec(all(X, 't').map(t => t.textContent).join('')); if (m) date = `${m[1]}-${p2(+m[2])}-${p2(+m[3])}`; }
+    for (const tb of all(X, 'tbl')) {
+      const g = []; for (const c of all(tb, 'tc')) { if (c.closest('tbl') !== tb && [...function* (e) { while ((e = e.parentElement)) if (e.localName === 'tbl') yield e; }(c)][0] !== tb) continue; const a = kids(c, 'cellAddr')[0], s = kids(c, 'cellSpan')[0], v = txt(c); for (let i = 0; i < +s.getAttribute('rowSpan'); i++) for (let j = 0; j < +s.getAttribute('colSpan'); j++) (g[+a.getAttribute('rowAddr') + i] ||= [])[+a.getAttribute('colAddr') + j] = v; }
+      const n = s => String(s || '').replace(/\s/g, ''), h = g[0]?.map(n) || [], h2 = g[1]?.map(n) || [], cu = h.findIndex(s => /^대별/.test(s)), ct = h.findIndex(s => /^차종/.test(s)), cc = h.findIndex(s => /^호출/.test(s)), cr = h.findIndex(s => /^임무/.test(s)), cd = h2.findIndex(s => /^주간/.test(s)), cn = h2.findIndex(s => /^야간/.test(s));
+      if ([cu, ct, cc, cr, cd, cn].some(i => i < 0)) continue;
+      for (const q of g.slice(2)) {
+        if (!q) continue; const un = n(q[cu]).replace(/\(.*$/, ''), m = /\((\d+)\/(\d+)\)/.exec(n(q[cu])), call = n(q[cc]) || n(q[ct]); if (!un || !call) continue;
+        let u = U.find(x => x.n === un); if (!u) U.push(u = { n: un, w: m ? [+m[1], +m[2]] : null, V: [] });
+        let v = u.V.find(x => x.c === call); if (!v) u.V.push(v = { c: call, t: n(q[ct]), k: [], P: [[], []] });
+        v.k.push(n(q[cr])); [cd, cn].forEach((c, i) => v.P[i].push(...who(q[c] || '')));
+      }
+    }
+  }
+  if (!U.length) throw new Error('편성표가 아님');
+  const uq = L => [...new Set(L)], odd = [];
+  for (const u of U) {
+    if (u.w) [0, 1].forEach(i => { const c = uq(u.V.flatMap(v => v.P[i])).length; if (c !== u.w[i]) odd.push(`${u.n} ${i ? '야간' : '주간'} ${u.w[i]}명인데 ${c}명으로 읽음`); });
+    u.V = u.V.filter(v => !/관제/.test(v.c + v.t));   // 상황관제는 출동 인원에서 뺌
+    // 운전원 한 줄, 진압대원 한 줄로 나뉜 두 차(금산소펌, 카프)는 한 조로 봄
+    u.V.forEach((v, i) => { const w = u.V[i + 1]; if (w && v.k.length === 1 && w.k.length === 1 && /^운전/.test(v.k[0]) && !/^운전/.test(w.k[0]) && w.k[0]) [0, 1].forEach(d => { v.P[d] = w.P[d] = uq([...v.P[d], ...w.P[d]]); }); });
+    // 예비 구급차 줄에만 사람이 있으면 앞의 구급차 인원으로 봄
+    u.V.forEach(v => { const m = /^(.+?)\/예비$/.exec(v.c), b = m && u.V.find(x => x.c === m[1]); if (b && !b.P.flat().length) { b.P = v.P; v.x = 1; } });
+  }
+  const sh = c => { const s = c.replace(new RegExp(`^(${CT}|${ST.map(s => s.k).join('|')})`), ''); return s || c; };
+  return { d: date, odd, U: U.map(u => ({ n: u.n, V: u.V.filter(v => !v.x).map(v => ({ c: sh(v.c).replace('/예비', ' 예비'), k: (CAR.find(q => q[0].test(v.c)) || CAR.find(q => q[0].test(v.t)) || [, -1])[1], P: v.P.map(uq) })) })) };
+}
+const dayOf = (d, n) => { const x = new Date(d + 'T12:00'); x.setDate(x.getDate() + n); return local(x); };
+// 주간은 09시부터 18시 앞까지. 09시 앞의 신고는 전날 편성표의 야간
+const rosN = () => { const m = mins(tm(S.f.t0)); return S.rn ?? (isNaN(m) || (m >= 540 && m < 1080) ? 0 : 1); }, rosD = () => { const m = mins(tm(S.f.t0)); return S.f.date && m < 540 ? dayOf(S.f.date, -1) : S.f.date; };
+function rosSum() {   // 고른 차의 인원(겹치는 사람은 한 번)과 대수. 손으로 더한 숫자는 그대로 두고 달라진 만큼만 더하고 뺌
+  const n = rosN(), on = ros ? ros.U.flatMap((u, i) => u.V.filter((_, j) => S.rs?.includes(i + ',' + j))) : [], now = { p: new Set(on.flatMap(v => v.P[n])).size, v: VV.map((_, i) => on.filter(v => v.k === i).length) }, old = S.rc || { p: 0, v: [] };
+  if (now.p === old.p && now.v.every((x, i) => x === (old.v[i] || 0))) return now;
+  S.pu = 0; S.p[0] = Math.max(0, S.p[0] + now.p - old.p); now.v.forEach((x, i) => { S.v[i] = Math.max(0, S.v[i] + x - (old.v[i] || 0)); }); S.rc = now; return now;
+}
+function rosUI() {
+  if (!ROK) return; const b = $('ros'); b.hidden = false; if (!ros) { b.innerHTML = '<b>편성표로 채우기</b><p>그날 편성표 한글 파일을 고르면, 출동한 차량만 눌러 인원과 장비를 채웁니다. 파일은 이 기기에서만 읽고 이름은 저장하지 않습니다.</p><button type="button" class="rbig" data-rf="1">편성표 고르기</button>'; return; }
+  const n = rosN(), s = rosSum(), wd = d => d ? `${+d.slice(5, 7)}. ${+d.slice(8)}.(${'일월화수목금토'[new Date(d + 'T12:00').getDay()]})` : '날짜 모름', want = rosD(), c = s.v.reduce((a, x) => a + x, 0), w = [ros.d && want && ros.d !== want ? `${wd(want)} 편성표가 필요합니다. 지금 것은 ${wd(ros.d)} 편성표입니다` : '', ros.odd.length ? '편성표에 적힌 인원과 다르게 읽은 곳이 있습니다. 확인하세요: ' + ros.odd.join(' / ') : ''].filter(Boolean);
+  b.innerHTML = `<div class="rtop"><b>${wd(ros.d)} 편성표</b>${['주간', '야간'].map((t, i) => `<button type="button" data-rn="${i}" aria-pressed="${n === i}">${t}</button>`).join('')}<button type="button" data-rf="1">바꾸기</button></div>${w.map(t => `<p class="rw">${E(t)}</p>`).join('')}<p>출동한 차량만 누르세요. 숫자는 타는 인원입니다.</p>${ros.U.map((u, i) => u.V.length ? `<div class="ru">${E(u.n)}</div><div class="rv">${u.V.map((v, j) => `<button type="button" data-rv="${i},${j}" aria-pressed="${!!S.rs?.includes(i + ',' + j)}">${E(v.c)}<small>${v.P[n].length}</small></button>`).join('')}</div>` : '').join('')}<div class="rsum">${c ? `소방 ${s.p}명 / 장비 ${c}대<span>아래 칸에 채웠습니다. 다르면 − + 로 고치세요</span>` : '아직 고른 차량이 없습니다'}</div>`;
+}
+const rosClick = D => {
+  if (D.rf) { $('rosf').value = ''; $('rosf').click(); }
+  if (D.rn) { S.rn = +D.rn; rosSum(); draw(); }
+  if (D.rv) { S.rs = S.rs?.includes(D.rv) ? S.rs.filter(k => k !== D.rv) : [...(S.rs || []), D.rv]; rosSum(); draw(); }
+};
+$('rosf').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { const q = await readRos(f); S.rs = []; rosSum(); delete S.rn; ros = q; try { localStorage.setItem(RKEY, JSON.stringify(q)); } catch (x) {} say('rost', ''); draw(); }
+  catch (x) { say('rost', /\.hwp$/i.test(f.name) ? '한글에서 hwpx로 저장한 파일을 골라 주세요' : '편성표를 읽지 못했습니다. 일일 출동대 편성표 한글 파일(hwpx)인지 확인해 주세요', 1); }
+};
 function wipe() { seq++; mseq++; S = fresh(); tyUI(); pics.forEach(p => URL.revokeObjectURL(p.u)); pics = []; mapOwn = false; $('mf').value = ''; buildings = []; $('bpw').hidden = true; ['ast', 'wst', 'sst', 'pst'].forEach(i => say(i, '')); $('pk').innerHTML = ''; setMap(null); showPics(); form(); $('in').scrollTop = 0; }
 let sure = 0; $('clr').onclick = e => { if (!sure) { sure = 1; e.target.textContent = '한 번 더 누르면 지워집니다'; setTimeout(() => { sure = 0; e.target.textContent = '모두 지우기'; }, 4000); return; } wipe(); };
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const D = b.dataset;
   if (D.go) go(D.go);
   if (t0u(e)) return;
+  if (D.rf || D.rn || D.rv) return rosClick(D);
   if (D.s) { const [k, i, n] = D.s.split(','); if (k === 'p') S.pu = 0; S[k][i] = Math.max(0, S[k][i] + +n); draw(); }
   if (D.xn) {   // 더 온 센터를 넣거나 뺌
     const X = extras().map(s => s.k), k = D.xn, add = k === '*' ? [...$('xns').querySelectorAll('[data-xn]')].map(b => b.dataset.xn).filter(q => q !== '*' && !X.includes(q)) : X.includes(k) ? [] : [k];
